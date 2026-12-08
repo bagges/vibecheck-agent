@@ -1,26 +1,118 @@
-# vibecheck
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="vibecheck: the vibe-coded agent that checks vibe-coded apps" width="100%">
+</p>
 
-Report-only verification of apps (GitHub repos, any language) for security, compliance, privacy,
-maintainer ownership and documentation. It changes nothing in the scanned repo.
+<h3 align="center">An AI that reviews the apps another AI wrote.<br>It's vibes all the way down, but at least these vibes run <code>gitleaks</code>.</h3>
+
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Report only" src="https://img.shields.io/badge/mode-report--only-2ea44f">
+  <img alt="AWS Bedrock AgentCore" src="https://img.shields.io/badge/AWS-Bedrock%20AgentCore-FF9900?logo=amazonwebservices&logoColor=white">
+  <img alt="OpenRouter" src="https://img.shields.io/badge/LLM-OpenRouter-6467F2">
+  <img alt="Scanners" src="https://img.shields.io/badge/scanners-gitleaks%20%C2%B7%20trivy%20%C2%B7%20semgrep-0a7bbb">
+  <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
+  <img alt="Vibes" src="https://img.shields.io/badge/vibes-immaculate-ff69b4">
+</p>
+
+<p align="center">
+  <a href="#-getting-started">🚀 Getting started</a> ·
+  <a href="#-how-it-works">🧠 How it works</a> ·
+  <a href="#-what-it-checks">🔎 What it checks</a> ·
+  <a href="#-configuration">🔧 Configuration</a> ·
+  <a href="#-add-a-check">🧩 Add a check</a>
+</p>
+
+---
+
+vibecheck verifies apps (GitHub repos, any language) for **security, compliance, privacy,
+maintainer ownership and documentation**. It is **report-only**: it never changes the scanned repo.
 
 Facts come from deterministic scanners (gitleaks, trivy, semgrep) and repo/GitHub metadata. An LLM
 is optional and only used for judgment calls (README quality, duplicate-application search,
 executive summary). LLM judgments never fail a check, they only ask for human review.
 
-## Getting started
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    A["📦 GitHub repo<br/>or local folder"] --> B["🔒 Read-only clone"]
+    B --> C{"Checks"}
+    C --> D["🛡️ Scanners<br/>gitleaks · trivy · semgrep"]
+    C --> E["🗂️ Repo and GitHub<br/>metadata"]
+    C --> F["🤖 LLM judgment<br/>optional"]
+    D --> G["📝 Report<br/>Markdown + JSON"]
+    E --> G
+    F --> G
+    G --> H{{"⚖️ Verdict"}}
+```
+
+The verdict follows from the check results:
+
+```mermaid
+flowchart TD
+    S["All check results"] --> Q1{"High or critical<br/>check failed?"}
+    Q1 -- yes --> R["🚫 rejected"]
+    Q1 -- no --> Q2{"Any check<br/>errored?"}
+    Q2 -- yes --> I["❓ incomplete"]
+    Q2 -- no --> Q3{"Any fail or<br/>needs_review?"}
+    Q3 -- yes --> C["⚠️ approved_with_conditions"]
+    Q3 -- no --> A["✅ approved"]
+```
+
+## 🔎 What it checks
+
+| | Category | Examples |
+|---|---|---|
+| 🔐 | **Security** | Secrets in code and git history, vulnerable dependencies, static analysis, Dockerfile/Terraform/Kubernetes misconfigurations, lockfiles, hallucinated packages, committed `.env`/key files, GitHub Actions hardening |
+| 👥 | **Maintainer** | CODEOWNERS, declared owner, recent activity, bus factor, branch protection, Dependabot/Renovate, CI, tests, not archived |
+| 📚 | **Documentation** | README, README quality (LLM), SECURITY.md, architecture/runbook docs, **owner and support contact**, owner and support on the **web page** |
+| ⚖️ | **Compliance** | License declared, forbidden dependency licenses (AGPL, SSPL, ...) |
+| 🕵️ | **Privacy** | Data classification declared, personal-data and tracker indicators, privacy and retention docs, sensitive values in logs |
+| 🧭 | **Governance** | Does an application with the same features already exist? (CNCF Landscape, GitHub, internal catalogs) |
+
+Run `vibecheck checks` for the full list with IDs, severities and framework mappings (OWASP ASVS,
+GDPR, SOC 2, ISO 27001, internal policy). Details of the less obvious checks are
+[further down](#-checks-beyond-scanners).
+
+Check statuses in a report:
+
+| Status | Meaning |
+|---|---|
+| ✅ `pass` | Requirement met |
+| ❌ `fail` | Requirement not met (can reject, depending on severity) |
+| 👀 `needs_review` | A human should look. LLM judgments and heuristics end up here |
+| ➖ `not_applicable` | The check does not apply to this app |
+| 🤝 `waived` | Waived by the repo with a reason, approver and expiry date |
+| 🚫 `disabled` | Not selected by an active framework or turned off by the org |
+| ⏭️ `skipped` | Could not run for a harmless reason (LLM off, no GitHub data) |
+| 💥 `error` | A scanner or check crashed. The result is unknown |
+
+## 🚀 Getting started
 
 Pick one path. Both use the same code and the same checks.
 
-| | A. Run locally with OpenRouter | B. Deploy to AgentCore with Bedrock |
+| | 💻 A. Run locally with OpenRouter | ☁️ B. Deploy to AgentCore with Bedrock |
 |---|---|---|
 | Use it for | Trying it out, scanning from your laptop or CI | A shared service others can call |
 | LLM | Any model on OpenRouter | Any Bedrock model you have access to |
 | Needs | Python 3.12+, scanners, OpenRouter API key | AWS account, Node.js 20.12+ (no local Docker) |
 
+```mermaid
+flowchart LR
+    GH["GitHub repos"] --> CLI
+    GH --> RT
+    subgraph A["💻 Path A: local"]
+        CLI["vibecheck CLI"] --> ORT["OpenRouter<br/>any model"]
+    end
+    subgraph B["☁️ Path B: AWS"]
+        RT["AgentCore Runtime<br/>(container)"] --> BR["Amazon Bedrock"]
+    end
+```
+
 Scans without an LLM work in both paths. Only DOC-002 (README quality), GOV-001 (existing
 applications) and the executive summary need one.
 
-### GitHub access (both paths)
+### 🔑 GitHub access (both paths)
 
 Public repos need nothing. For private repos, use a read-only credential:
 
@@ -29,7 +121,7 @@ Public repos need nothing. For private repos, use a read-only credential:
 - Without a token, GitHub metadata checks (branch protection, archived) are skipped, and GitHub
   rate limits are low.
 
-### A. Run locally with OpenRouter
+### 💻 A. Run locally with OpenRouter
 
 **1. Install**
 
@@ -90,7 +182,8 @@ export VIBECHECK_CONFIG=$PWD/vibecheck.yaml      # or pass --config on every cal
 vibecheck scan owner/repo
 ```
 
-**Good to know**
+<details>
+<summary><b>💡 Good to know (OpenRouter)</b></summary>
 
 - OpenRouter sends the README, file names and check findings to OpenRouter and the model vendor. By
   default `model.openrouter_deny_data_collection: true` asks OpenRouter to route only to providers
@@ -102,7 +195,9 @@ vibecheck scan owner/repo
 - Other one-line errors you may see: `no model_id configured` (pass `--model-id` or set
   `VIBECHECK_MODEL_ID`) and `OPENROUTER_API_KEY is not set`.
 
-### B. Deploy to AgentCore with Bedrock
+</details>
+
+### ☁️ B. Deploy to AgentCore with Bedrock
 
 This builds the container in AWS (CodeBuild), so you do not need Docker locally. The project in
 `deploy/` is already set up for the AgentCore CLI. It builds the repo's `Dockerfile` (arm64, with git,
@@ -178,7 +273,8 @@ agentcore logs runtime --since 30m
 
 After editing `deploy/vibecheck.yaml` or any code, run `agentcore deploy` again.
 
-**Good to know**
+<details>
+<summary><b>💡 Good to know (AgentCore)</b></summary>
 
 - **Private repos:** the runtime needs a `GITHUB_TOKEN`. Environment variables in
   `deploy/agentcore/agentcore.json` (`envVars`) are stored in plain text in the project and the
@@ -199,7 +295,9 @@ After editing `deploy/vibecheck.yaml` or any code, run `agentcore deploy` again.
   `deploy/agentcore/agentcore.json`. Restore it afterwards with
   `git checkout deploy/agentcore/agentcore.json`.
 
-## CLI reference
+</details>
+
+## 🖥️ CLI reference
 
 ```bash
 vibecheck checks                                   # list checks and frameworks
@@ -210,15 +308,19 @@ vibecheck scan owner/repo -f soc2                  # enable an extra framework f
 vibecheck scan owner/repo --fail-on rejected       # exit 1 for CI
 ```
 
-Verdicts: `approved`, `approved_with_conditions`, `incomplete` (a check errored), `rejected`
-(a high/critical check failed). Check statuses: pass, fail, needs_review, not_applicable, waived,
-disabled, skipped, error. Exit code 2 means the scan could not run (bad config, missing key,
-provider not allowed).
+Exit code 2 means the scan could not run (bad config, missing key, provider not allowed).
 
-## Configuration
+## 🔧 Configuration
 
-Layers, later wins: defaults, org config (`vibecheck.example.yaml`), repo `.vibecheck.yaml`
-(`.vibecheck.example.yaml`), CLI flags.
+```mermaid
+flowchart LR
+    D["Defaults"] --> O["🏢 Org config<br/>vibecheck.yaml"]
+    O --> R["📄 Repo config<br/>.vibecheck.yaml"]
+    R --> F["⌨️ CLI flags"]
+```
+
+Later layers win, within the limits the org sets. Examples: `vibecheck.example.yaml` (org) and
+`.vibecheck.example.yaml` (repo).
 
 - A check runs if it maps to an active framework (or is locked, or has no mapping).
 - `auto_frameworks` switches frameworks on by the app's declared `data_classification`.
@@ -228,7 +330,7 @@ Layers, later wins: defaults, org config (`vibecheck.example.yaml`), repo `.vibe
 - Repo config has no `model` section. Provider and model are chosen by org config only.
 - With `--ref`, `.vibecheck.yaml` is read from the default branch so a branch cannot waive its own findings.
 
-## Model providers
+### 🤖 Model providers
 
 | Provider | How | Credentials |
 |---|---|---|
@@ -239,7 +341,7 @@ Layers, later wins: defaults, org config (`vibecheck.example.yaml`), repo `.vibe
 data classification (default: `personal` and `confidential` only via Bedrock). The provider and
 model are recorded in each report. Add a provider in `models/factory.py` and `ModelConfig`.
 
-## Checks beyond scanners
+## 🔬 Checks beyond scanners
 
 - **DOC-005 owner and support:** README/SUPPORT/CONTRIBUTING must name an owner with a contact and
   describe a support channel.
@@ -256,7 +358,7 @@ model are recorded in each report. Add a provider in `models/factory.py` and `Mo
 - **SEC-006 dependencies exist:** looks up PyPI, npm (unscoped) and crates.io names to catch
   packages that an AI assistant invented. Private packages need a waiver. Needs internet access.
 
-## Add a check
+## 🧩 Add a check
 
 1. Add `src/vibecheck/policies/checks/xyz-001.yaml` (id, category, severity, `implementation`, `mappings`).
 2. Implement a function decorated with `@register("<implementation>")` in `src/vibecheck/checks/`
@@ -266,7 +368,11 @@ model are recorded in each report. Add a provider in `models/factory.py` and `Mo
 Framework mappings are a starting point for human review. This tool gathers technical evidence and
 does not certify compliance.
 
-## Security notes
+## 🛡️ Security notes
 
 Scanned code is untrusted. It is never executed. Repo text sent to the LLM is wrapped in
 `<untrusted>` tags and the model gets no tools. Run with a read-only GitHub token.
+
+---
+
+<p align="center"><sub>Built with vibes, verified with scanners. 🫡</sub></p>
