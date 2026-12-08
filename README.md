@@ -11,6 +11,7 @@
   <img alt="OpenRouter" src="https://img.shields.io/badge/LLM-OpenRouter-6467F2">
   <img alt="Scanners" src="https://img.shields.io/badge/scanners-gitleaks%20%C2%B7%20trivy%20%C2%B7%20semgrep-0a7bbb">
   <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
+  <a href="LICENSE"><img alt="License: FSL-1.1-ALv2" src="https://img.shields.io/badge/license-FSL--1.1--ALv2-blueviolet"></a>
   <img alt="Vibes" src="https://img.shields.io/badge/vibes-immaculate-ff69b4">
 </p>
 
@@ -19,7 +20,8 @@
   <a href="#-how-it-works">🧠 How it works</a> ·
   <a href="#-what-it-checks">🔎 What it checks</a> ·
   <a href="#-configuration">🔧 Configuration</a> ·
-  <a href="#-add-a-check">🧩 Add a check</a>
+  <a href="#-add-a-check">🧩 Add a check</a> ·
+  <a href="#-license">📄 License</a>
 </p>
 
 ---
@@ -372,6 +374,28 @@ does not certify compliance.
 
 Scanned code is untrusted. It is never executed. Repo text sent to the LLM is wrapped in
 `<untrusted>` tags and the model gets no tools. Run with a read-only GitHub token.
+
+## 📄 License
+
+vibecheck is licensed under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE)
+(`FSL-1.1-ALv2`). In plain words:
+
+- ✅ You can use, copy, modify and redistribute it for any purpose except a competing one. That
+  includes running it inside your own company, on your own repos, and using it for education,
+  research or consulting work for others who use it under this license.
+- ❌ You cannot offer it, or something substantially similar built from it, to others as a
+  commercial product or service (for example a hosted per-scan service).
+- ⏳ Each version converts to the Apache License 2.0 two years after it was released.
+- ℹ️ This is source-available, not open source in the OSI sense. Some organisations' policies
+  treat the two differently.
+
+This summary is not legal advice. The `LICENSE` file is the binding text.
+
+**Third-party tools** keep their own licenses: gitleaks (MIT), trivy (Apache-2.0), semgrep
+(LGPL-2.1+, run as a separate program). The semgrep rules that `p/default` downloads are under the
+[Semgrep Rules License](https://semgrep.dev/legal/rules-license/): internal business use only, no
+making them available to others as a service. If you run vibecheck as a service for third parties,
+replace the SEC-003 ruleset with your own rules or another analyzer first.
 
 ---
 

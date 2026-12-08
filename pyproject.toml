@@ -7,6 +7,7 @@ name = "vibecheck"
 version = "0.1.0"
 description = "Report-only agent that verifies apps for security, compliance, privacy, maintainership and documentation."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
   "pydantic>=2.7",
