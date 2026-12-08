@@ -1,0 +1,14 @@
+id: SEC-003
+title: No high-severity static analysis findings
+category: security
+severity: high
+implementation: sast
+description: Runs semgrep with the p/default ruleset.
+mappings:
+  owasp_asvs:
+  - V5
+  - V1.14
+  iso27001:
+  - A.8.28
+  soc2:
+  - CC7.1

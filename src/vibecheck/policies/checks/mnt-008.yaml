@@ -1,0 +1,14 @@
+id: MNT-008
+title: Automated tests exist
+category: maintainer
+severity: medium
+implementation: tests_present
+description: Test files by language convention. Checks existence, not coverage or
+  quality.
+mappings:
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.8.29
+  internal:
+  - OWN

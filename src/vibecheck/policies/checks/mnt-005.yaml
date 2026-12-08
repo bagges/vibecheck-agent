@@ -1,0 +1,13 @@
+id: MNT-005
+title: Default branch is protected
+category: maintainer
+severity: medium
+implementation: branch_protection
+description: GitHub reports the default branch as protected.
+mappings:
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.8.32
+  owasp_asvs:
+  - V14.1

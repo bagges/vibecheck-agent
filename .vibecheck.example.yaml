@@ -1,0 +1,18 @@
+# Goes into the root of a scanned repository as `.vibecheck.yaml`.
+# Read from the default branch when scanning a ref, so a branch cannot waive its own findings.
+manifest:
+  owner: team-payments@example.com
+  data_classification: personal   # public | internal | personal | confidential
+  environment: production
+  homepage: https://payments.example.com   # https and public addresses only; checked for owner/support (DOC-006)
+
+frameworks:
+  add: [soc2]
+  remove: []
+
+checks:
+  SEC-003:
+    enabled: false                # a waiver needs all three fields below
+    reason: "Generated code under /gen is scanned separately"
+    approved_by: jane@example.com
+    expires: 2030-01-01

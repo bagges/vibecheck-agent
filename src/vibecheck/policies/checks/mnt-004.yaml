@@ -1,0 +1,9 @@
+id: MNT-004
+title: More than one human contributor
+category: maintainer
+severity: low
+implementation: contributors
+description: Bus factor above one in the available history.
+mappings:
+  internal:
+  - OWN

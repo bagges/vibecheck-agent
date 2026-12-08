@@ -1,0 +1,14 @@
+id: PRV-004
+title: No sensitive values written to logs
+category: privacy
+severity: medium
+implementation: sensitive_logging
+description: 'Heuristic: log or print statements that mention passwords, keys, tokens
+  or card data. Always needs human review.'
+mappings:
+  owasp_asvs:
+  - V7.1.1
+  gdpr:
+  - Art.32
+  iso27001:
+  - A.8.15

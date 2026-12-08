@@ -1,0 +1,13 @@
+id: CMP-002
+title: No forbidden dependency licenses
+category: compliance
+severity: medium
+implementation: dependency_licenses
+description: trivy license scan using trivy's categories. forbidden (AGPL, SSPL, ...)
+  fails, restricted (GPL, ...) needs review. Needs lockfiles or installed packages
+  to find licenses.
+mappings:
+  iso27001:
+  - A.5.32
+  internal:
+  - LEGAL

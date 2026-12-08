@@ -1,0 +1,15 @@
+id: MNT-007
+title: CI pipeline configured
+category: maintainer
+severity: medium
+implementation: ci_present
+description: GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure Pipelines, CodeBuild,
+  etc.
+mappings:
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.8.29
+  - A.8.32
+  internal:
+  - OWN

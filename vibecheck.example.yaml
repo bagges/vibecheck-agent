@@ -1,0 +1,42 @@
+# Org config. Pass with `vibecheck scan --config vibecheck.example.yaml` or env VIBECHECK_CONFIG.
+frameworks: [owasp_asvs, internal]
+
+# Switched on automatically by the app's declared data classification.
+auto_frameworks:
+  personal: [gdpr]
+  confidential: [gdpr]
+
+categories:
+  documentation: true
+
+# Repo configs cannot disable these or remove these frameworks.
+locked:
+  checks: [SEC-001]
+  frameworks: [owasp_asvs]
+
+checks:
+  MNT-005: { enabled: false, reason: "branch protection needs a paid GitHub plan for private repos" }
+  MNT-004: { severity: info }
+
+llm_enabled: false
+
+# Only the org config (not the scanned repo) chooses the model.
+model:
+  provider: bedrock            # bedrock | openrouter
+  model_id: null               # or env VIBECHECK_MODEL_ID
+  region: eu-central-1
+  temperature: 0.0
+  openrouter_deny_data_collection: true   # OpenRouter: only route to providers that don't retain prompts
+
+# Which providers may see code of apps with a given data classification.
+allowed_providers:
+  personal: [bedrock]
+  confidential: [bedrock]
+
+# GOV-001: is there already an application with the same features? (needs llm_enabled)
+duplication:
+  cncf: true          # CNCF Landscape, downloaded from landscape.cncf.io and cached for 7 days
+  github: true        # GitHub repo search; skipped for apps classified `confidential`
+  catalog_files: []   # internal app catalogs, e.g. [catalog/apps.yaml] with a list of
+                      # {name, description, url, owner, category}
+  # cache_dir: /var/cache/vibecheck

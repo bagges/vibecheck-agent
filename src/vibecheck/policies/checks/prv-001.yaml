@@ -1,0 +1,14 @@
+id: PRV-001
+title: Data classification declared
+category: privacy
+severity: medium
+implementation: data_classification_declared
+description: '`manifest.data_classification` is set explicitly.'
+mappings:
+  gdpr:
+  - Art.30
+  - Art.25
+  iso27001:
+  - A.5.12
+  internal:
+  - PRIVACY

@@ -1,0 +1,13 @@
+id: MNT-002
+title: Owner declared in manifest
+category: maintainer
+severity: high
+implementation: owner_declared
+description: '`manifest.owner` in .vibecheck.yaml names an accountable person or team.'
+mappings:
+  iso27001:
+  - A.5.9
+  soc2:
+  - CC1.3
+  internal:
+  - OWN

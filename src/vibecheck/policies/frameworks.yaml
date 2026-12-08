@@ -1,0 +1,17 @@
+# Framework mappings are a starting point for a human review, not a certification.
+frameworks:
+  - id: owasp_asvs
+    name: OWASP ASVS 4.0
+    description: Technical application security requirements.
+  - id: gdpr
+    name: GDPR
+    description: EU personal data regulation. Checks collect technical evidence only.
+  - id: soc2
+    name: SOC 2 (Trust Services Criteria)
+    description: Controls for security, availability and confidentiality audits.
+  - id: iso27001
+    name: ISO/IEC 27001:2022 Annex A
+    description: Information security management controls.
+  - id: internal
+    name: Internal policy
+    description: Company-specific rules (ownership, documentation, licensing).

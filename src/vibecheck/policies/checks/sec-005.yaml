@@ -1,0 +1,15 @@
+id: SEC-005
+title: Dependency versions are locked
+category: security
+severity: medium
+implementation: lockfiles
+description: Lockfile or pinned versions for npm/yarn/pnpm, Cargo, Go and Python manifests
+  (reproducible builds, supply chain).
+mappings:
+  owasp_asvs:
+  - V14.2.4
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.8.28
+  - A.8.30

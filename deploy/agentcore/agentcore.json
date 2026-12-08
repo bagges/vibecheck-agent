@@ -1,0 +1,31 @@
+{
+  "name": "vibecheck",
+  "version": 2,
+  "managedBy": "CDK",
+  "runtimes": [
+    {
+      "name": "scanner",
+      "build": "Container",
+      "entrypoint": "main.py",
+      "codeLocation": "app/scanner",
+      "dockerfile": "Dockerfile",
+      "buildContextPath": "..",
+      "envVars": [
+        {
+          "name": "VIBECHECK_CONFIG",
+          "value": "/app/vibecheck.yaml"
+        }
+      ],
+      "protocol": "HTTP"
+    }
+  ],
+  "memories": [],
+  "knowledgeBases": [],
+  "credentials": [],
+  "evaluators": [],
+  "onlineEvalConfigs": [],
+  "agentCoreGateways": [],
+  "policyEngines": [],
+  "configBundles": [],
+  "harnesses": []
+}

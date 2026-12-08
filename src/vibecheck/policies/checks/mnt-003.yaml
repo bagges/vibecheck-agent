@@ -1,0 +1,11 @@
+id: MNT-003
+title: Repository is actively maintained
+category: maintainer
+severity: medium
+implementation: recent_activity
+description: Last commit is less than a year old.
+mappings:
+  soc2:
+  - CC7.1
+  internal:
+  - OWN

@@ -1,0 +1,29 @@
+# Org config baked into the AgentCore image (env VIBECHECK_CONFIG=/app/vibecheck.yaml).
+# Edit, then run `agentcore deploy` again from this directory.
+frameworks: [owasp_asvs, internal]
+
+auto_frameworks:
+  personal: [gdpr]
+  confidential: [gdpr]
+
+locked:
+  checks: [SEC-001]
+  frameworks: [owasp_asvs]
+
+# Turn this on after you have set model_id and region below.
+llm_enabled: false
+
+model:
+  provider: bedrock          # bedrock | openrouter (openrouter also needs OPENROUTER_API_KEY)
+  model_id: null             # a Bedrock model id or inference profile id you have access to
+  region: null               # set this: the region where you have Bedrock model access
+  temperature: 0.0
+
+allowed_providers:
+  personal: [bedrock]
+  confidential: [bedrock]
+
+duplication:
+  cncf: true
+  github: true
+  catalog_files: []

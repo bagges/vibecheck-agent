@@ -1,0 +1,15 @@
+id: SEC-008
+title: GitHub Actions workflows are hardened
+category: security
+severity: medium
+implementation: actions_hardening
+description: Third-party actions pinned to SHA, pull_request_target usage, explicit
+  permissions.
+mappings:
+  owasp_asvs:
+  - V14.1
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.8.25
+  - A.8.32

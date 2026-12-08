@@ -1,0 +1,17 @@
+id: DOC-006
+title: Web page identifies its owner and offers support
+category: documentation
+severity: medium
+implementation: web_owner_support
+description: Only for apps with a web UI or a manifest.homepage. Looks in UI source
+  files and, if manifest.homepage is set (https, public addresses only), in the live
+  page for an owner/operator statement (imprint, operated by, copyright) and a support
+  or contact link.
+mappings:
+  gdpr:
+  - Art.13
+  iso27001:
+  - A.5.9
+  internal:
+  - DOC
+  - OWN

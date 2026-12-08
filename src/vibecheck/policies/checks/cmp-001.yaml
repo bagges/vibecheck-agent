@@ -1,0 +1,11 @@
+id: CMP-001
+title: License declared
+category: compliance
+severity: medium
+implementation: license_present
+description: LICENSE file or license field in the package manifest.
+mappings:
+  iso27001:
+  - A.5.32
+  internal:
+  - LEGAL

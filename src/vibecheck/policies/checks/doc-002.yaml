@@ -1,0 +1,12 @@
+id: DOC-002
+title: README covers setup, usage and matches the code
+category: documentation
+severity: low
+implementation: readme_quality
+requires_llm: true
+description: LLM assessment. Never fails on its own, only asks for human review.
+mappings:
+  iso27001:
+  - A.5.37
+  internal:
+  - DOC

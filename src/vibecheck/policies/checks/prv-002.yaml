@@ -1,0 +1,13 @@
+id: PRV-002
+title: Personal data indicators match declared classification
+category: privacy
+severity: medium
+implementation: personal_data_indicators
+description: Heuristic search for PII field names and third-party trackers.
+mappings:
+  gdpr:
+  - Art.5
+  - Art.25
+  - Art.30
+  iso27001:
+  - A.5.34

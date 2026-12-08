@@ -1,0 +1,18 @@
+id: SEC-001
+title: No secrets in code or git history
+category: security
+severity: critical
+implementation: secrets
+description: Runs gitleaks over the working tree and history. Values are redacted.
+mappings:
+  owasp_asvs:
+  - V2.10.4
+  soc2:
+  - CC6.1
+  iso27001:
+  - A.8.4
+  - A.8.24
+  gdpr:
+  - Art.32
+  internal:
+  - SEC

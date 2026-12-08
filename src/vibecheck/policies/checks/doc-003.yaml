@@ -1,0 +1,13 @@
+id: DOC-003
+title: Security policy (SECURITY.md)
+category: documentation
+severity: low
+implementation: security_policy
+description: Tells people how to report vulnerabilities.
+mappings:
+  soc2:
+  - CC7.3
+  iso27001:
+  - A.5.24
+  internal:
+  - DOC

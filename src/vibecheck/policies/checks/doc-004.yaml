@@ -1,0 +1,14 @@
+id: DOC-004
+title: Architecture, runbook or deployment documentation
+category: documentation
+severity: low
+implementation: operations_docs
+description: A document with architecture, runbook, operations, deploy, design or
+  ADR in its path.
+mappings:
+  iso27001:
+  - A.5.37
+  soc2:
+  - CC2.1
+  internal:
+  - DOC

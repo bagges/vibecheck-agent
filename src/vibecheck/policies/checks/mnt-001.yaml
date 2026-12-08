@@ -1,0 +1,14 @@
+id: MNT-001
+title: CODEOWNERS file with rules
+category: maintainer
+severity: medium
+implementation: codeowners
+description: Review responsibility is defined in the repository.
+mappings:
+  soc2:
+  - CC8.1
+  iso27001:
+  - A.5.9
+  - A.8.32
+  internal:
+  - OWN

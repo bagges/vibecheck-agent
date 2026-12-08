@@ -1,0 +1,17 @@
+id: DOC-005
+title: Documentation names the owner and how to get support
+category: documentation
+severity: medium
+implementation: owner_support_documented
+description: README, SUPPORT or CONTRIBUTING must name an owner/team with a contact
+  (email, @handle or link) and describe a support channel (email, chat, issue tracker,
+  ticket system).
+mappings:
+  iso27001:
+  - A.5.9
+  - A.5.37
+  soc2:
+  - CC2.2
+  internal:
+  - DOC
+  - OWN

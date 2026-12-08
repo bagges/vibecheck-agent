@@ -1,0 +1,13 @@
+id: MNT-009
+title: Repository is not archived
+category: maintainer
+severity: high
+implementation: not_archived
+description: Archived repositories cannot receive fixes.
+mappings:
+  soc2:
+  - CC7.1
+  iso27001:
+  - A.8.8
+  internal:
+  - OWN

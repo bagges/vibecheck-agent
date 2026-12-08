@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import re
+
+from vibecheck.core.context import Context, Outcome
+from vibecheck.core.engine import register
+from vibecheck.core.models import Finding, Severity, Status
+
+TEXT_SUFFIXES = {
+    ".py", ".java", ".kt", ".rs", ".go", ".ts", ".tsx", ".js", ".jsx", ".sql", ".yaml", ".yml",
+    ".json", ".toml", ".html", ".xml", ".gradle", ".properties", ".prisma", ".graphql",
+}  # fmt: skip
+
+TRACKERS = re.compile(
+    r"googletagmanager|google-analytics|gtag\(|segment\.com|mixpanel|amplitude|hotjar|"
+    r"fullstory|connect\.facebook\.net|fbq\(|clarity\.ms|posthog",
+    re.IGNORECASE,
+)
+PII_FIELDS = re.compile(
+    r"\b(date_of_birth|dateOfBirth|birthdate|ssn|social_security|passport(_number)?|"
+    r"national_id|iban|credit_card|card_number|phone_number|first_name|last_name|home_address)\b",
+    re.IGNORECASE,
+)
+
+
+@register("data_classification_declared")
+def data_classification_declared(ctx: Context) -> Outcome:
+    # `internal` is also the default value, so only an explicitly set field counts.
+    if "data_classification" in ctx.manifest.model_fields_set:
+        return Outcome(Status.PASS, f"data classification: {ctx.manifest.data_classification}")
+    return Outcome(Status.FAIL, "no `manifest.data_classification` declared in .vibecheck.yaml")
+
+
+@register("personal_data_indicators")
+def personal_data_indicators(ctx: Context) -> Outcome:
+    findings: list[Finding] = []
+    seen: set[tuple[str, str]] = set()
+    for path in ctx.files(max_bytes=300_000):
+        if path.suffix not in TEXT_SUFFIXES:
+            continue
+        rel = str(path.relative_to(ctx.repo_path))
+        text = ctx.read(path, limit=300_000)
+        for kind, pattern in (("third-party tracker", TRACKERS), ("PII field", PII_FIELDS)):
+            match = pattern.search(text)
+            if match and (kind, match.group(0).lower()) not in seen:
+                seen.add((kind, match.group(0).lower()))
+                findings.append(
+                    Finding(
+                        title=f"{kind}: {match.group(0)}", severity=Severity.MEDIUM, location=rel
+                    )
+                )
+    if not findings:
+        return Outcome(Status.PASS, "no personal-data or tracker indicators found")
+    if ctx.manifest.data_classification in ("personal", "confidential"):
+        return Outcome(
+            Status.PASS,
+            f"{len(findings)} indicator(s); app is declared as '{ctx.manifest.data_classification}'",
+            findings[:30],
+        )
+    return Outcome(
+        Status.NEEDS_REVIEW,
+        f"{len(findings)} indicator(s) of personal data, but app is declared "
+        f"'{ctx.manifest.data_classification}'",
+        findings[:30],
+    )
+
+
+PRIVACY_DOC_NAME = re.compile(r"(privacy|gdpr|dpia|data[-_ ]?protection|retention|ropa)", re.IGNORECASE)
+PRIVACY_TEXT = re.compile(r"(data retention|retention period|privacy notice|personal data)", re.IGNORECASE)
+
+
+@register("privacy_documentation")
+def privacy_documentation(ctx: Context) -> Outcome:
+    for path in ctx.tracked_files():
+        rel = path.relative_to(ctx.repo_path)
+        is_doc = path.suffix.lower() in {".md", ".rst", ".txt", ".pdf", ".adoc"}
+        if is_doc and PRIVACY_DOC_NAME.search(str(rel)):
+            return Outcome(Status.PASS, f"found {rel}")
+    readme = ctx.find_root_file("README")
+    if readme and PRIVACY_TEXT.search(ctx.read(readme)):
+        return Outcome(Status.PASS, f"{readme.name} describes data handling")
+    return Outcome(Status.FAIL, "app handles personal data but no privacy/retention documentation")
+
+
+LOG_CALL = re.compile(
+    r"(log(ger|ging)?\.\w+|print(ln|f)?|console\.\w+|println!|log::\w+!|"
+    r"fmt\.Print\w*|System\.out\.print\w*|slog\.\w+)\s*[(!]?[^\n]*"
+    r"\b(password|passwd|secret|api[_-]?key|authorization|bearer|ssn|credit[_-]?card|card[_-]?number)\b",
+    re.IGNORECASE,
+)  # fmt: skip
+CODE_SUFFIXES = {".py", ".java", ".kt", ".rs", ".go", ".ts", ".tsx", ".js", ".jsx"}
+
+
+@register("sensitive_logging")
+def sensitive_logging(ctx: Context) -> Outcome:
+    findings: list[Finding] = []
+    for path in ctx.tracked_files():
+        rel = path.relative_to(ctx.repo_path)
+        if path.suffix not in CODE_SUFFIXES or any("test" in p.lower() for p in rel.parts):
+            continue
+        for lineno, line in enumerate(ctx.read(path, 300_000).splitlines(), 1):
+            if LOG_CALL.search(line):
+                findings.append(
+                    Finding(
+                        title="Log statement mentions a sensitive value",
+                        severity=Severity.MEDIUM,
+                        location=f"{rel}:{lineno}",
+                        detail=line.strip()[:120],
+                    )
+                )
+    if findings:
+        return Outcome(Status.NEEDS_REVIEW, f"{len(findings)} log statement(s) to review",
+                       findings[:30])  # fmt: skip
+    return Outcome(Status.PASS, "no log statements mentioning passwords, keys or card data")

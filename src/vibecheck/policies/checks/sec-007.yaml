@@ -1,0 +1,17 @@
+id: SEC-007
+title: No secret or credential files committed
+category: security
+severity: high
+implementation: sensitive_files
+description: .env, private keys, keystores, tfstate, credentials.json in the git tree
+  (example/sample files are ignored).
+mappings:
+  owasp_asvs:
+  - V2.10.4
+  soc2:
+  - CC6.1
+  iso27001:
+  - A.8.4
+  - A.5.17
+  gdpr:
+  - Art.32

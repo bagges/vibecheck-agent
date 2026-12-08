@@ -1,0 +1,13 @@
+id: GOV-001
+title: No existing application with the same features
+category: governance
+severity: medium
+implementation: existing_applications
+requires_llm: true
+description: 'Derives the purpose from the README, searches the CNCF Landscape, GitHub
+  (not for confidential apps) and optional internal catalogs, and lets the LLM judge
+  overlap. Advisory: lists candidates for a human build-vs-reuse decision and never
+  fails.'
+mappings:
+  internal:
+  - GOV

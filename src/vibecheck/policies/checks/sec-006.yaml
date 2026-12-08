@@ -1,0 +1,15 @@
+id: SEC-006
+title: Declared dependencies exist in public registries
+category: security
+severity: medium
+implementation: dependencies_exist
+description: Looks up PyPI, npm (unscoped) and crates.io names. A missing name is
+  a typical AI-hallucinated package that attackers can register. Private packages
+  need a waiver. Go and Maven are not covered. Needs network access.
+mappings:
+  owasp_asvs:
+  - V14.2.4
+  soc2:
+  - CC7.1
+  iso27001:
+  - A.8.30
