@@ -263,6 +263,7 @@ model:
   model_id: us.amazon.ergo-1.0     # or global.amazon.ergo-1.0
   region: us-east-1
   max_tokens: 8192
+  temperature: null                # Ergo rejects the temperature field
 ```
 
 `us.amazon.ergo-1.0` keeps requests in US Regions. `global.amazon.ergo-1.0` may route to any
@@ -279,6 +280,10 @@ cd deploy
 agentcore deploy --region <region>
 ```
 
+The deploy writes your AWS account ID and region to `deploy/agentcore/aws-targets.json` and
+`deploy/agentcore/.cli/deployed-state.json`. Both files are in `deploy/.gitignore`, so they stay
+local and are not committed.
+
 The first deploy bootstraps CDK in the account, builds the image in CodeBuild, and creates the
 runtime, its IAM execution role (with `bedrock:InvokeModel`) and CloudWatch logging. It takes
 several minutes. Afterwards:
@@ -291,6 +296,20 @@ agentcore status
 
 ```bash
 agentcore invoke --runtime scanner --payload '{"repo": "octocat/Hello-World", "ref": "master"}'
+```
+
+In PowerShell, escape the inner quotes, otherwise the runtime receives invalid JSON and returns a 400:
+
+```powershell
+agentcore invoke --runtime scanner --payload '{\"repo\": \"octocat/Hello-World\", \"ref\": \"master\"}'
+```
+
+To save the report as a Markdown file you can open in a preview, write the response to a file and
+extract the `markdown` field (PowerShell):
+
+```powershell
+agentcore invoke --runtime scanner --payload '{\"repo\": \"octocat/Hello-World\", \"ref\": \"master\"}' --output-file report.json
+(Get-Content report.json -Raw | ConvertFrom-Json).markdown | Set-Content report.md -Encoding utf8
 ```
 
 The payload accepts `repo` (`owner/name` or a `https://github.com/...` URL), and optionally `ref`,

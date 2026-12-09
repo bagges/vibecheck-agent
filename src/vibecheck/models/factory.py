@@ -31,11 +31,9 @@ def build_model(cfg: ModelConfig) -> Any:
     if cfg.provider == "bedrock":
         from strands.models import BedrockModel
 
-        kwargs: dict[str, Any] = {
-            "model_id": model_id,
-            "temperature": cfg.temperature,
-            "max_tokens": cfg.max_tokens,
-        }
+        kwargs: dict[str, Any] = {"model_id": model_id, "max_tokens": cfg.max_tokens}
+        if cfg.temperature is not None:
+            kwargs["temperature"] = cfg.temperature
         if cfg.region:
             kwargs["region_name"] = cfg.region
         return BedrockModel(**kwargs)
@@ -46,7 +44,9 @@ def build_model(cfg: ModelConfig) -> Any:
             raise ValueError("OPENROUTER_API_KEY is not set")
         from strands.models.openai import OpenAIModel
 
-        params: dict[str, Any] = {"temperature": cfg.temperature, "max_tokens": cfg.max_tokens}
+        params: dict[str, Any] = {"max_tokens": cfg.max_tokens}
+        if cfg.temperature is not None:
+            params["temperature"] = cfg.temperature
         if cfg.openrouter_deny_data_collection:
             params["extra_body"] = {"provider": {"data_collection": "deny"}}
         return OpenAIModel(

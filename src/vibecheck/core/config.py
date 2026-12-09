@@ -58,7 +58,7 @@ class ModelConfig(BaseModel):
     provider: Literal["bedrock", "openrouter"] = "bedrock"
     model_id: str | None = None
     region: str | None = None  # bedrock only
-    temperature: float = 0.0
+    temperature: float | None = 0.0  # null = do not send it (some models, e.g. Ergo, reject it)
     max_tokens: int = 4096
     # openrouter only: ask OpenRouter to route only to providers that do not store/train on prompts
     openrouter_deny_data_collection: bool = True
