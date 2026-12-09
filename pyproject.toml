@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # LLM layer: Strands runs on Bedrock natively, OpenRouter via its OpenAI-compatible API.
-agent = ["strands-agents>=1.0", "strands-agents[openai]>=1.0"]
+agent = ["strands-agents>=1.0", "strands-agents[openai]>=1.69.0"]
 agentcore = ["bedrock-agentcore>=0.1"]
 dev = ["pytest>=8", "ruff>=0.5"]
 

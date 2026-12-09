@@ -1319,7 +1319,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
     { name = "strands-agents", marker = "extra == 'agent'", specifier = ">=1.0" },
-    { name = "strands-agents", extras = ["openai"], marker = "extra == 'agent'", specifier = ">=1.0" },
+    { name = "strands-agents", extras = ["openai"], marker = "extra == 'agent'", specifier = ">=1.69.0" },
     { name = "typer", specifier = ">=0.12" },
 ]
 provides-extras = ["agent", "agentcore", "dev"]
