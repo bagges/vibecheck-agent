@@ -31,11 +31,17 @@ class StrandsLLM:
         return str(agent(user))
 
     def ask[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
+        from strands.types.exceptions import MaxTokensReachedException
+
         prompt = user
         last_error: Exception | None = None
         for _ in range(MAX_ATTEMPTS):
             try:
                 return schema.model_validate(extract_json(self._call(system, prompt)))
+            except MaxTokensReachedException as exc:
+                # Reasoning models can use the whole output budget before they answer.
+                last_error = exc
+                prompt = f"{user}\n\nYour previous answer was cut off. Reason briefly and reply with the JSON only."
             except (ValueError, ValidationError) as exc:
                 last_error = exc
                 prompt = f"{user}\n\nYour previous answer was invalid ({exc}). Reply with valid JSON only."
