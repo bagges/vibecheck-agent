@@ -253,6 +253,23 @@ model:
   region: <region with model access>
 ```
 
+Example with Amazon Ergo (`amazon.ergo-1.0`). It has no in-Region access, so use an inference
+profile ID. Ergo always reasons and needs an output limit of at least 8192 tokens:
+
+```yaml
+llm_enabled: true
+model:
+  provider: bedrock
+  model_id: us.amazon.ergo-1.0     # or global.amazon.ergo-1.0
+  region: us-east-1
+  max_tokens: 8192
+```
+
+`us.amazon.ergo-1.0` keeps requests in US Regions. `global.amazon.ergo-1.0` may route to any
+commercial Region, and Bedrock has no `eu.` profile for Ergo, so there is no EU-only option. See
+the [Ergo model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)
+for the Regions each profile serves.
+
 Leave `llm_enabled: false` to deploy a scanner-only agent first.
 
 **4. Deploy**
@@ -312,11 +329,40 @@ After editing `deploy/vibecheck.yaml` or any code, run `agentcore deploy` again.
 - **Bedrock locally with `aws login`:** credentials from `aws login` need
   `pip install "botocore[crt]"`, otherwise boto3 fails with "Using the login credential provider
   requires an additional dependency".
-- **Tear down:** `agentcore remove all --yes && agentcore deploy --yes`. This empties
-  `deploy/agentcore/agentcore.json`. Restore it afterwards with
-  `git checkout deploy/agentcore/agentcore.json`.
+- **Tear down:** see step 7, Clean up, below.
 
 </details>
+
+**7. Clean up**
+
+An idle runtime costs nothing, but a deploy leaves a CloudFormation stack, an ECR image and a build
+project. To remove everything the deploy created, run this in `deploy/`:
+
+```bash
+agentcore remove all --yes
+agentcore deploy --yes --region <region>      # deploys the empty project, which deletes the stack
+git checkout agentcore/agentcore.json         # restore the project file for a later redeploy
+```
+
+This deletes the runtime, its IAM execution role and the CodeBuild project. These stay behind:
+
+- **Runtime log group.** CloudFormation keeps it. Find and delete it:
+  ```bash
+  aws logs describe-log-groups --region <region> --log-group-name-prefix /aws/bedrock-agentcore/runtimes/ --query "logGroups[].logGroupName"
+  aws logs delete-log-group --region <region> --log-group-name <name from the list>
+  ```
+- **CDK bootstrap resources** (the `CDKToolkit` stack with its staging S3 bucket and ECR repo, which
+  hold the uploaded build source and the image). They cost cents per month and other CDK projects in
+  the account may use them. Delete them only if nothing else does. Check the stack's resources and
+  its deletion behavior first. The default bootstrap template retains the bucket and the ECR repo
+  when the stack is deleted, so delete those two yourself:
+  ```bash
+  aws cloudformation describe-stack-resources --region <region> --stack-name CDKToolkit --query "StackResources[].[ResourceType,PhysicalResourceId]" --output text
+  aws cloudformation delete-stack --region <region> --stack-name CDKToolkit
+  aws ecr delete-repository --region <region> --repository-name <assets repo> --force
+  ```
+  The staging bucket is versioned, so empty it including old versions (S3 console, "Empty") before
+  deleting it.
 
 ## 🖥️ CLI reference
 
