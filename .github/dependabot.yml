@@ -1,18 +1,40 @@
 version: 2
 updates:
-  - package-ecosystem: pip
+  # Python: updates uv.lock (pip would only raise the lower bounds in pyproject.toml).
+  - package-ecosystem: uv
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      python:
+        patterns: ["*"]
+
+  # CDK app deployed by the AgentCore CLI. The CLI pins @aws/agentcore-cdk and the matching
+  # aws-cdk-lib, so major bumps are ignored and everything else arrives in one PR.
   - package-ecosystem: npm
     directory: /deploy/agentcore/cdk
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      cdk:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]
