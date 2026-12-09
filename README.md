@@ -440,6 +440,20 @@ does not certify compliance.
 Scanned code is untrusted. It is never executed. Repo text sent to the LLM is wrapped in
 `<untrusted>` tags and the model gets no tools. Run with a read-only GitHub token.
 
+## ⚠️ Disclaimer
+
+vibecheck is provided "as is", without warranty of any kind. The author is not liable for any
+damage, cost or loss that results from using it, including:
+
+- missed findings (false negatives), wrong findings (false positives), or a wrong verdict. A
+  verdict of `approved` is not a guarantee that an app is secure, compliant or free of defects.
+- AWS, OpenRouter or other cloud costs from deploying or running it, and resources left behind
+  after a deploy. You are responsible for your own accounts, budgets and clean-up.
+- data sent to an LLM provider, and access granted through tokens or IAM roles that you configure.
+
+It supports human review and does not replace it. It does not certify compliance with any standard.
+The binding terms are in the [LICENSE](LICENSE). This is not legal advice.
+
 ## 📄 License
 
 vibecheck is licensed under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE)
