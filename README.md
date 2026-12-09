@@ -268,7 +268,7 @@ model:
   provider: bedrock
   model_id: us.amazon.ergo-1.0     # or global.amazon.ergo-1.0
   region: us-east-1
-  max_tokens: 16384                # 8192 is the minimum for Ergo, large checks can need more
+  max_tokens: 20480                # 8192 is the minimum for Ergo, large checks can need more
   temperature: null                # Ergo rejects the temperature field
 ```
 
