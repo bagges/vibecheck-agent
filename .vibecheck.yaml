@@ -2,3 +2,17 @@
 manifest:
   owner: bagges (https://github.com/bagges)
   data_classification: public   # open source repository, no personal data stored
+
+checks:
+  # Waiver, granted 2026-12-09 for 60 days. A waiver turns off the whole check, not single CVEs,
+  # so re-enable it on or before the expiry date. Remove it earlier if the AgentCore CLI ships a
+  # newer aws-cdk-lib.
+  SEC-002:
+    enabled: false
+    reason: >-
+      brace-expansion 5.0.9 (CVE-2026-102276, CVE-2026-102278) is bundled inside aws-cdk-lib
+      2.269.0 in deploy/agentcore/cdk/package-lock.json. The AgentCore CLI pins that version and
+      rejects newer ones in package.json, so it cannot be updated here. It only runs in the
+      CDK synth step during deploy, on this repository's own input.
+    approved_by: bagges
+    expires: 2027-02-07
