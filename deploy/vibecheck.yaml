@@ -11,13 +11,14 @@ locked:
   frameworks: [owasp_asvs]
 
 # Turn this on after you have set model_id and region below.
-llm_enabled: false
+llm_enabled: true
 
 model:
   provider: bedrock          # bedrock | openrouter (openrouter also needs OPENROUTER_API_KEY)
-  model_id: null             # a Bedrock model id or inference profile id you have access to
-  region: null               # set this: the region where you have Bedrock model access
-  temperature: 0.0
+  model_id: global.amazon.ergo-1.0   # Ergo has no in-Region or eu. profile; global may route outside the EU
+  region: eu-central-1
+  temperature: null          # Ergo rejects the temperature field, so do not send it
+  max_tokens: 8192           # Ergo always reasons and needs at least 8192
 
 allowed_providers:
   personal: [bedrock]

@@ -35,6 +35,9 @@ class ReadmeAssessment(BaseModel):
     issues: list[str] = []
 
 
+README_LIMIT = 20_000
+
+
 @register("readme_quality")
 def readme_quality(ctx: Context) -> Outcome:
     assert ctx.llm is not None
@@ -42,10 +45,13 @@ def readme_quality(ctx: Context) -> Outcome:
     if readme is None:
         return Outcome(Status.SKIPPED, "no README to assess")
     tree = sorted(str(p.relative_to(ctx.repo_path)) for p in ctx.files())[:200]
+    readme_text = ctx.read(readme, README_LIMIT)
+    if readme.stat().st_size > README_LIMIT:
+        readme_text += "\n[README cut here to fit the limit. The rest was not provided: do not report it as missing.]"
     user = (
         "Assess whether this README lets a new maintainer set up, run and operate the app, "
         "and whether it matches the repository contents.\n\n"
-        + untrusted("README", ctx.read(readme, 20_000))
+        + untrusted("README", readme_text)
         + "\n\n"
         + untrusted("FILE LIST", "\n".join(tree))
         + "\n\nReply with JSON: has_setup_instructions, has_usage_instructions, "

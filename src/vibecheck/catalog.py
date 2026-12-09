@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 
 from vibecheck import github
+from vibecheck.netsafe import open_https
 
 CNCF_URL = "https://landscape.cncf.io/data/full.json"
 CACHE_MAX_AGE_DAYS = 7
@@ -69,7 +70,7 @@ def _cache_path(cache_dir: Path | None) -> Path:
 
 def _download_cncf() -> list[dict]:
     req = urllib.request.Request(CNCF_URL, headers={"User-Agent": "vibecheck"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with open_https(req, 60) as resp:
         items = json.load(resp)["items"]
     keep = ("name", "description", "category", "subcategory", "homepage_url", "maturity",
             "repositories")  # fmt: skip
@@ -125,7 +126,7 @@ def github_search(queries: list[str], per_query: int = 5) -> list[Candidate]:
         headers = {"Accept": "application/vnd.github+json", "User-Agent": "vibecheck"}
         if tok := github.token():
             headers["Authorization"] = f"Bearer {tok}"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+        with open_https(urllib.request.Request(url, headers=headers), 20) as r:
             for repo in json.load(r).get("items", []):
                 found.setdefault(
                     repo["html_url"],

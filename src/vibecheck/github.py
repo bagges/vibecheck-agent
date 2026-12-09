@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from vibecheck.core.context import GitHubInfo
+from vibecheck.netsafe import open_https
 
 SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 URL = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$")
@@ -74,7 +75,7 @@ def fetch_info(slug: str) -> GitHubInfo | None:
         if tok := token():
             req.add_header("Authorization", f"Bearer {tok}")
         try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with open_https(req, 20) as resp:
                 return json.load(resp)
         except (urllib.error.URLError, TimeoutError, ValueError):
             return None

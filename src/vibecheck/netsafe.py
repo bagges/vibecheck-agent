@@ -44,6 +44,19 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def open_https(req: urllib.request.Request, timeout: float):
+    """urlopen for our own fixed API hosts (GitHub, PyPI, npm, ...), https only.
+
+    urllib also supports file:// and ftp://. Refusing every other scheme here keeps a dynamic
+    value from reading local files, so this is the one place the semgrep rule is suppressed.
+    """
+    if urllib.parse.urlsplit(req.full_url).scheme != "https":
+        raise UnsafeURL("only https URLs are allowed")
+    return urllib.request.urlopen(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+        req, timeout=timeout
+    )
+
+
 def fetch_text(url: str) -> str:
     """GET `url` and return up to MAX_BYTES of text. Raises UnsafeURL or URLError."""
     opener = urllib.request.build_opener(_NoRedirect)

@@ -129,16 +129,22 @@ Public repos need nothing. For private repos, use a read-only credential:
 
 ```bash
 git clone <this repo> && cd vibecheck-agent
-python3.13 -m venv .venv && source .venv/bin/activate     # any Python 3.12 or newer
+python3 -m venv .venv && source .venv/bin/activate        # Python 3.12 or newer
 pip install -e ".[agent]"
 ```
 
 The scanners are separate programs. A missing scanner makes its check report `error`, so install them:
 
 ```bash
-brew install gitleaks trivy     # Linux: see the gitleaks and trivy release pages
+brew install gitleaks trivy     # macOS, and Linux with Homebrew
 pip install semgrep
 ```
+
+Without Homebrew, download the binaries from the
+[gitleaks releases](https://github.com/gitleaks/gitleaks/releases) and
+[trivy releases](https://github.com/aquasecurity/trivy/releases) pages, or follow the
+[trivy installation guide](https://trivy.dev/latest/getting-started/installation/), and put them on
+your `PATH`. The `Dockerfile` shows the exact download commands for Linux.
 
 **2. Try it without an LLM**
 
@@ -413,7 +419,9 @@ Later layers win, within the limits the org sets. Examples: `vibecheck.example.y
 - Repo configs can add frameworks and waive checks. A waiver needs `reason`, `approved_by` and a
   future `expires`, otherwise it is ignored with a warning. Waivers appear in the report.
 - The org config can `lock` checks and frameworks so repos cannot disable them.
-- Repo config has no `model` section. Provider and model are chosen by org config only.
+- Repo config has no `model` section. The scanned repo can never choose the provider or model. They
+  come from the org config, and whoever runs the CLI can override them with `--provider`,
+  `--model-id` or `VIBECHECK_MODEL_ID`.
 - With `--ref`, `.vibecheck.yaml` is read from the default branch so a branch cannot waive its own findings.
 
 ### 🤖 Model providers
@@ -458,6 +466,12 @@ does not certify compliance.
 
 Scanned code is untrusted. It is never executed. Repo text sent to the LLM is wrapped in
 `<untrusted>` tags and the model gets no tools. Run with a read-only GitHub token.
+
+## 💬 Support
+
+Owner and maintainer: [@bagges](https://github.com/bagges). For questions, bug reports and feature
+requests, open an [issue](https://github.com/bagges/vibecheck-agent/issues). For security problems,
+follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## ⚠️ Disclaimer
 

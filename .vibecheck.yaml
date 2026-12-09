@@ -1,0 +1,4 @@
+# vibecheck scanning itself. See .vibecheck.example.yaml for all options.
+manifest:
+  owner: bagges (https://github.com/bagges)
+  data_classification: public   # open source repository, no personal data stored

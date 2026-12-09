@@ -15,6 +15,7 @@ from pathlib import Path
 from vibecheck.core.context import Context, Outcome
 from vibecheck.core.engine import register
 from vibecheck.core.models import Finding, Severity, Status
+from vibecheck.netsafe import open_https
 
 MAX_LOOKUPS = 150
 
@@ -156,7 +157,7 @@ def registry_exists(ecosystem: str, name: str) -> bool | None:
     }[ecosystem]
     req = urllib.request.Request(url, headers={"User-Agent": "vibecheck (dependency existence)"})
     try:
-        with urllib.request.urlopen(req, timeout=15):
+        with open_https(req, 15):
             return True
     except urllib.error.HTTPError as exc:
         return False if exc.code == 404 else None
