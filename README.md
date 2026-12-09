@@ -164,6 +164,22 @@ vibecheck scan owner/repo --llm --provider openrouter --model-id <model-slug> --
 The report header shows the provider and model used, and the README-quality and
 existing-applications checks now run instead of being `skipped`.
 
+Example with Amazon's open-weight Ergo model ([`amazon/ergo-1.0`](https://openrouter.ai/amazon/ergo-1.0)):
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+vibecheck scan octocat/Hello-World --ref master --llm --provider openrouter --model-id amazon/ergo-1.0 --out reports/
+```
+
+Or in `vibecheck.yaml`:
+
+```yaml
+llm_enabled: true
+model:
+  provider: openrouter
+  model_id: amazon/ergo-1.0
+```
+
 **4. Make it permanent**
 
 ```bash
@@ -293,6 +309,9 @@ After editing `deploy/vibecheck.yaml` or any code, run `agentcore deploy` again.
   `docker build --platform linux/arm64 -t vibecheck . && docker run --rm -p 8080:8080 vibecheck`,
   then `curl -s -XPOST localhost:8080/invocations -H 'Content-Type: application/json' -d '{"repo":"octocat/Hello-World","ref":"master"}'`.
   (For the local Bedrock or OpenRouter calls, pass credentials with `-e`.)
+- **Bedrock locally with `aws login`:** credentials from `aws login` need
+  `pip install "botocore[crt]"`, otherwise boto3 fails with "Using the login credential provider
+  requires an additional dependency".
 - **Tear down:** `agentcore remove all --yes && agentcore deploy --yes`. This empties
   `deploy/agentcore/agentcore.json`. Restore it afterwards with
   `git checkout deploy/agentcore/agentcore.json`.

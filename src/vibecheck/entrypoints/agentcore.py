@@ -15,6 +15,7 @@ from bedrock_agentcore.runtime import BedrockAgentCoreApp
 
 from vibecheck.core.config import load_org_config
 from vibecheck.github import parse_slug
+from vibecheck.models.factory import ProviderNotAllowed
 from vibecheck.report.render import to_markdown
 from vibecheck.service import ScanOptions, scan
 
@@ -27,14 +28,20 @@ def invoke(payload: dict) -> dict:
     if not parse_slug(repo):
         return {"error": "payload.repo must be 'owner/name' or a https://github.com/ URL"}
 
+    llm = payload.get("llm")
+    if llm is not None and not isinstance(llm, bool):
+        return {"error": "payload.llm must be true or false"}
     cfg_path = os.environ.get("VIBECHECK_CONFIG")
-    opts = ScanOptions(
-        org=load_org_config(Path(cfg_path) if cfg_path else None),
-        ref=payload.get("ref"),
-        frameworks=payload.get("frameworks"),
-        use_llm=payload.get("llm"),
-    )
-    report = scan(repo, opts)
+    try:
+        opts = ScanOptions(
+            org=load_org_config(Path(cfg_path) if cfg_path else None),
+            ref=payload.get("ref"),
+            frameworks=payload.get("frameworks"),
+            use_llm=llm,
+        )
+        report = scan(repo, opts)
+    except (ProviderNotAllowed, ValueError, FileNotFoundError, RuntimeError) as exc:
+        return {"error": str(exc)}
     return {
         "verdict": report.verdict.value,
         "markdown": to_markdown(report),
