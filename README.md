@@ -229,8 +229,16 @@ gitleaks, trivy and semgrep) and runs `src/vibecheck/entrypoints/agentcore.py`.
 
 **1. Prerequisites**
 
+- The [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+  The steps below use `aws` for credential checks, model lookups and clean up.
 - AWS credentials for the target account (check with `aws sts get-caller-identity`) and a region
   where AgentCore Runtime is available.
+- Permission to create the resources listed under [AWS resources a deploy creates](#aws-resources-a-deploy-creates).
+  The deploy bootstraps CDK and creates IAM roles, KMS keys, S3, ECR, CodeBuild, Lambda,
+  CloudFormation stacks, SSM parameters, CloudWatch log groups and the AgentCore runtime. There is no
+  published minimal policy for this. The simplest way is `AdministratorAccess` in a dedicated or
+  sandbox account. Callers who only run scans need just `bedrock-agentcore:InvokeAgentRuntime`
+  on the runtime.
 - Access to a Bedrock model in that region. Find model or inference profile IDs in the Bedrock
   console, or with `aws bedrock list-inference-profiles --region <region>`. If the first scan
   reports access denied, follow the Bedrock model access steps for that model.
@@ -357,6 +365,26 @@ After editing `deploy/vibecheck.yaml` or any code, run `agentcore deploy` again.
 - **Tear down:** see step 7, Clean up, below.
 
 </details>
+
+#### AWS resources a deploy creates
+
+You do not create or configure these yourself. `agentcore deploy` creates them, and they are needed
+for this setup. The list comes from the CloudFormation stacks of a real deploy.
+
+| Where | Resource | Why it is needed |
+|---|---|---|
+| Stack `AgentCore-<project>-default` | AgentCore runtime and its IAM execution role | Runs the scanner and calls Bedrock (`bedrock:InvokeModel`) |
+| | ECR repository and a KMS key | Stores the container image. AgentCore Runtime starts containers from ECR |
+| | CodeBuild project, a Lambda function and IAM roles | Build the image in AWS, so you need no local Docker |
+| | CloudWatch log groups | Runtime and build logs |
+| Stack `CDKToolkit` (once per account and Region) | S3 bucket and a KMS key | Stage the build source that the deploy uploads |
+| | ECR repository, IAM roles, SSM parameter | CDK bootstrap resources used by every CDK deploy |
+
+The scanner needs `git`, `gitleaks`, `trivy` and `semgrep`, which only a container image can
+provide, so ECR and CodeBuild cannot be skipped in this setup. AgentCore also supports direct code
+deployment without a container. That would avoid ECR and CodeBuild, but all four tools would have to
+be packaged in the zip. This project does not do that and it is untested. Resources that stay after
+removing the stacks are listed in Clean up below.
 
 **7. Clean up**
 
