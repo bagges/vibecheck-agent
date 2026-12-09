@@ -12,19 +12,9 @@ updates:
       python:
         patterns: ["*"]
 
-  # CDK app deployed by the AgentCore CLI. The CLI pins @aws/agentcore-cdk and the matching
-  # aws-cdk-lib, so major bumps are ignored and everything else arrives in one PR.
-  - package-ecosystem: npm
-    directory: /deploy/agentcore/cdk
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 3
-    groups:
-      cdk:
-        patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+  # deploy/agentcore/cdk is intentionally not listed. The AgentCore CLI vends its dependency
+  # versions and `agentcore deploy` rejects newer ones in package.json, so they only change
+  # when the CLI is updated (`agentcore update`).
 
   - package-ecosystem: docker
     directory: /
