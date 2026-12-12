@@ -10,7 +10,7 @@ from vibecheck.core.config import load_org_config
 from vibecheck.core.models import Verdict, filter_by_framework
 from vibecheck.core.policy import load_checks, load_frameworks
 from vibecheck.models.factory import ProviderNotAllowed
-from vibecheck.report.render import to_markdown
+from vibecheck.report.render import PdfUnavailable, to_html, to_markdown, to_pdf
 from vibecheck.service import ScanOptions, scan
 
 app = typer.Typer(help="Report-only verification of apps.", no_args_is_help=True)
@@ -27,7 +27,9 @@ def scan_cmd(
     llm: Annotated[bool | None, typer.Option("--llm/--no-llm", help="Override llm_enabled")] = None,
     provider: Annotated[str | None, typer.Option(help="bedrock | openrouter")] = None,
     model_id: Annotated[str | None, typer.Option(help="Model id for the provider")] = None,
-    out: Annotated[Path | None, typer.Option(help="Write report.md and report.json here")] = None,
+    out: Annotated[Path | None, typer.Option(
+        help="Write report.md, report.json and report.html here")] = None,
+    pdf: Annotated[bool, typer.Option("--pdf", help="Also write report.pdf (needs --out)")] = False,
     fail_on: Annotated[Verdict | None, typer.Option(
         help="Exit 1 if verdict is this bad or worse (for CI)")] = None,
 ) -> None:
@@ -50,6 +52,13 @@ def scan_cmd(
         out.mkdir(parents=True, exist_ok=True)
         (out / "report.md").write_text(markdown)
         (out / "report.json").write_text(report.model_dump_json(indent=2))
+        (out / "report.html").write_text(to_html(report), encoding="utf-8")
+        if pdf:
+            try:
+                (out / "report.pdf").write_bytes(to_pdf(report))
+            except PdfUnavailable as exc:
+                typer.echo(f"error: {exc}", err=True)
+                raise typer.Exit(2) from exc
         typer.echo(f"verdict: {report.verdict.value} (reports in {out})")
     else:
         typer.echo(markdown)

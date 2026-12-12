@@ -78,22 +78,42 @@ class Context:
 
     def find_root_file(self, *prefixes: str) -> Path | None:
         for path in sorted(self.repo_path.iterdir()):
-            if path.is_file() and any(path.name.lower().startswith(p.lower()) for p in prefixes):
+            if (
+                path.is_file()
+                and not path.is_symlink()
+                and any(path.name.lower().startswith(p.lower()) for p in prefixes)
+            ):
                 return path
         return None
 
+    def is_inside(self, path: Path) -> bool:
+        """True for a regular file inside the repo. A symlink in a scanned repo could point at
+        /proc/self/environ or other host files, so no check may read through one."""
+        if path.is_symlink() or not path.is_file():
+            return False
+        return path.resolve().is_relative_to(self.repo_path.resolve())
+
     def read(self, path: Path, limit: int = 50_000) -> str:
-        return path.read_text(errors="replace")[:limit]
+        if not self.is_inside(path):
+            return ""
+        with path.open(errors="replace") as fh:
+            return fh.read(limit)
 
     def git(self, *args: str) -> str | None:
         try:
             proc = subprocess.run(
                 ["git", "-C", str(self.repo_path), *args],
-                capture_output=True, text=True, timeout=60, check=False,
+                capture_output=True, text=True, timeout=60, check=False, env=_git_env(),
             )  # fmt: skip
         except (OSError, subprocess.TimeoutExpired):
             return None
         return proc.stdout if proc.returncode == 0 else None
+
+
+def _git_env() -> dict[str, str]:
+    from vibecheck.scanners.base import scanner_env
+
+    return {**scanner_env(), "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
 
 
 def detect_languages(repo: Path) -> set[str]:

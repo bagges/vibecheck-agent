@@ -8,6 +8,7 @@ the payload. Secrets (GITHUB_TOKEN, OPENROUTER_API_KEY) come from the environmen
 
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from vibecheck.core.config import load_org_config
 from vibecheck.github import parse_slug
 from vibecheck.models.factory import ProviderNotAllowed
-from vibecheck.report.render import to_markdown
+from vibecheck.report.render import PdfUnavailable, to_html, to_markdown, to_pdf
 from vibecheck.service import ScanOptions, scan
 
 app = BedrockAgentCoreApp()
@@ -42,11 +43,18 @@ def invoke(payload: dict) -> dict:
         report = scan(repo, opts)
     except (ProviderNotAllowed, ValueError, FileNotFoundError, RuntimeError) as exc:
         return {"error": str(exc)}
-    return {
+    result = {
         "verdict": report.verdict.value,
         "markdown": to_markdown(report),
+        "html": to_html(report),
         "report": report.model_dump(mode="json"),
     }
+    if payload.get("pdf") is True:
+        try:
+            result["pdf_base64"] = base64.b64encode(to_pdf(report)).decode("ascii")
+        except PdfUnavailable as exc:
+            result["pdf_error"] = str(exc)
+    return result
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ ARG TRIVY_VERSION=0.77.0
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates curl \
+    libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
  && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz" \
     | tar -xz -C /usr/local/bin gitleaks \
@@ -16,7 +17,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[agent,agentcore]" semgrep
+RUN pip install --no-cache-dir ".[agent,agentcore,pdf]" semgrep
 
 # Run as non-root; scanned code is never executed, only read.
 RUN useradd --create-home app

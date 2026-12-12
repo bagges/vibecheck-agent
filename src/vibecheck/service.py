@@ -23,6 +23,8 @@ class ScanOptions:
     frameworks: list[str] | None = None
     use_llm: bool | None = None  # None = follow org.llm_enabled
     summarize: bool = True
+    clone_depth: int = 500  # commits of history (gitleaks scans them all)
+    max_clone_mb: int | None = None  # abort if the checkout is larger
 
 
 def scan(target: str, opts: ScanOptions) -> Report:
@@ -35,7 +37,7 @@ def scan(target: str, opts: ScanOptions) -> Report:
             info = github.fetch_info(slug)
             if info is None:
                 warnings.append("GitHub metadata unavailable (no token or no access)")
-            repo = stack.enter_context(github.clone(slug, opts.ref))
+            repo = stack.enter_context(github.clone(slug, opts.ref, opts.clone_depth, opts.max_clone_mb))
             app = slug
             repo_cfg_text = (
                 github.read_default_branch_file(repo, info.default_branch, REPO_CONFIG)
