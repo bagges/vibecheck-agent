@@ -17,9 +17,10 @@ from pathlib import Path
 from vibecheck.core.context import GitHubInfo
 from vibecheck.netsafe import open_https
 
-SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-URL = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$")
-REF = re.compile(r"^[A-Za-z0-9_./-]+$")
+SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+URL = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?\Z")
+REF = re.compile(r"^[A-Za-z0-9_./-]+\Z")
+SHA = re.compile(r"^[0-9a-f]{40}\Z")
 
 
 def parse_slug(target: str) -> str | None:
@@ -47,22 +48,63 @@ def _auth_args(tok: str | None) -> list[str]:
     return ["-c", f"http.extraheader=AUTHORIZATION: basic {basic}"]
 
 
+# Hardening for cloning untrusted repos: symlinks become plain files (a link to
+# /proc/self/environ must not be readable through the checkout), no system/global git config,
+# no prompts, no LFS or other filters, no submodules.
+_SAFE_GIT = ["-c", "core.symlinks=false", "-c", "protocol.file.allow=never",
+             "-c", "filter.lfs.smudge=", "-c", "filter.lfs.process=",
+             "-c", "filter.lfs.required=false"]  # fmt: skip
+
+
+def git_env() -> dict[str, str]:
+    keep = ("PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "LANG", "LC_ALL",
+            "SSL_CERT_FILE", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")  # fmt: skip
+    env = {k: v for k, v in os.environ.items() if k.upper() in keep}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
+               GIT_LFS_SKIP_SMUDGE="1")  # fmt: skip
+    return env
+
+
+def _git(cmd: list[str], what: str) -> None:
+    proc = subprocess.run(
+        ["git", *_SAFE_GIT, *cmd], capture_output=True, text=True, timeout=600, check=False,
+        env=git_env(),
+    )  # fmt: skip
+    if proc.returncode != 0:
+        raise RuntimeError(f"git {what} failed: {proc.stderr.strip().splitlines()[-1:]}")
+
+
+def _size_mb(path: Path) -> float:
+    return sum(p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink()) / 1e6
+
+
 @contextmanager
-def clone(slug: str, ref: str | None = None, depth: int = 500):
+def clone(slug: str, ref: str | None = None, depth: int = 500, max_mb: int | None = None):
     """Shallow-clone into a temp dir that is removed afterwards. Token never goes in the URL."""
     if ref and not REF.match(ref):
         raise ValueError(f"invalid ref: {ref!r}")
     with tempfile.TemporaryDirectory(prefix="vibecheck-") as tmp:
         dest = Path(tmp) / "repo"
-        cmd = ["git", *_auth_args(token()), "clone", "--depth", str(depth)]
-        if ref:
-            cmd += ["--branch", ref]
-        cmd += ["--", f"https://github.com/{slug}.git", str(dest)]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
-        if proc.returncode != 0:
-            raise RuntimeError(f"git clone failed: {proc.stderr.strip().splitlines()[-1:]}")
+        url = f"https://github.com/{slug}.git"
+        auth = _auth_args(token())
+        if ref and SHA.match(ref):  # an exact commit cannot be passed to `clone --branch`
+            _git(["init", "-q", str(dest)], "init")
+            _git(["-C", str(dest), "remote", "add", "origin", url], "remote")
+            _git([*auth, "-C", str(dest), "fetch", "-q", "--depth", str(depth), "origin", ref],
+                 "fetch")  # fmt: skip
+            _git(["-C", str(dest), "checkout", "-q", "--detach", "FETCH_HEAD"], "checkout")
+        else:
+            cmd = [*auth, "clone", "-q", "--depth", str(depth), "--no-recurse-submodules"]
+            if ref:
+                cmd += ["--branch", ref]
+            _git([*cmd, "--", url, str(dest)], "clone")
+        if max_mb and _size_mb(dest) > max_mb:
+            raise RepoTooLarge(f"repository checkout is larger than {max_mb} MB")
         yield dest
 
+
+class RepoTooLarge(RuntimeError):
+    pass
 
 def fetch_info(slug: str) -> GitHubInfo | None:
     """Repo metadata via the GitHub REST API. Returns None if it cannot be read."""
@@ -98,14 +140,14 @@ def read_default_branch_file(repo: Path, default_branch: str | None, name: str) 
     if not default_branch or not REF.match(default_branch):
         return None
     fetch = subprocess.run(
-        ["git", *_auth_args(token()), "-C", str(repo), "fetch", "--depth", "1", "origin",
-         default_branch],
-        capture_output=True, text=True, check=False,
+        ["git", *_SAFE_GIT, *_auth_args(token()), "-C", str(repo), "fetch", "--depth", "1",
+         "origin", default_branch],
+        capture_output=True, text=True, check=False, timeout=120, env=git_env(),
     )  # fmt: skip
     if fetch.returncode != 0:
         return None
     show = subprocess.run(
         ["git", "-C", str(repo), "show", f"FETCH_HEAD:{name}"],
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True, check=False, timeout=60, env=git_env(),
     )  # fmt: skip
     return show.stdout if show.returncode == 0 else None

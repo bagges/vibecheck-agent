@@ -154,7 +154,8 @@ vibecheck scan octocat/Hello-World --ref master         # a public repo
 vibecheck scan ./path/to/local/app                      # or a local directory
 ```
 
-The report is printed as Markdown. Add `--out reports/` to write `report.md` and `report.json`.
+The report is printed as Markdown. Add `--out reports/` to write `report.md`, `report.json` and
+`report.html`, and `--pdf` for `report.pdf` as well (needs `pip install "vibecheck[pdf]"`).
 Trivy downloads its vulnerability database on first use, so the first scan is slower.
 
 **3. Turn on the LLM with OpenRouter**
@@ -422,6 +423,7 @@ This deletes the runtime, its IAM execution role and the CodeBuild project. Thes
 ```bash
 vibecheck checks                                   # list checks and frameworks
 vibecheck scan owner/repo --out reports/
+vibecheck scan owner/repo --out reports/ --pdf    # also report.pdf
 vibecheck scan ./local/dir -c vibecheck.example.yaml
 vibecheck scan owner/repo --only-framework gdpr    # per-framework view of one scan
 vibecheck scan owner/repo -f soc2                  # enable an extra framework for this run
@@ -429,6 +431,19 @@ vibecheck scan owner/repo --fail-on rejected       # exit 1 for CI
 ```
 
 Exit code 2 means the scan could not run (bad config, missing key, provider not allowed).
+
+### Embedding vibecheck
+
+Programs that run scans themselves, such as a web service, should import only `vibecheck.api`.
+It is versioned (`api.API_VERSION`); all other modules are internal.
+
+```python
+from vibecheck import api
+
+slug = api.parse_github_repo("https://github.com/octocat/Spoon-Knife")  # None if invalid
+report = api.scan_github(slug, "<40-char commit SHA>", time_budget_seconds=600)
+html, pdf = api.render_html(report), api.render_pdf(report)
+```
 
 ## 🔧 Configuration
 
@@ -494,6 +509,8 @@ does not certify compliance.
 
 Scanned code is untrusted. It is never executed. Repo text sent to the LLM is wrapped in
 `<untrusted>` tags and the model gets no tools. Run with a read-only GitHub token.
+Checks never read through symlinks, clones turn symlinks into plain files and skip submodules
+and LFS, and scanners and git run without cloud credentials or tokens in their environment.
 
 ## 💬 Support
 
