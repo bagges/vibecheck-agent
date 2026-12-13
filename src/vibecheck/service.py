@@ -9,9 +9,10 @@ from pathlib import Path
 from vibecheck import __version__, github
 from vibecheck.core.config import OrgConfig, parse_repo_config, resolve
 from vibecheck.core.context import Context, GitHubInfo, detect_languages
+from vibecheck.core.coverage import build_coverage, coverage_frameworks
 from vibecheck.core.engine import run_checks
 from vibecheck.core.models import ModelInfo, Report, compute_verdict
-from vibecheck.core.policy import load_checks, policy_version
+from vibecheck.core.policy import load_checks, load_frameworks, policy_version
 
 REPO_CONFIG = ".vibecheck.yaml"
 
@@ -79,14 +80,19 @@ def scan(target: str, opts: ScanOptions) -> Report:
             verdict=compute_verdict(results),
             warnings=cfg.warnings,
             results=results,
+            coverage=build_coverage(results, load_frameworks(), coverage_frameworks(cfg.frameworks)),
         )
         if llm and opts.summarize:
-            from vibecheck.agent.summary import summarize
+            from vibecheck.agent.summary import comment_on_coverage, summarize
 
             try:
                 report.summary = summarize(report, llm)
             except Exception as exc:  # noqa: BLE001  the summary is optional
                 report.warnings.append(f"summary failed: {type(exc).__name__}")
+            try:
+                report.coverage_comment = comment_on_coverage(report, llm)
+            except Exception as exc:  # noqa: BLE001  the comment is optional
+                report.warnings.append(f"coverage comment failed: {type(exc).__name__}")
         return report
 
 

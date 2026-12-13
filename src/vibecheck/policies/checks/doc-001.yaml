@@ -5,6 +5,8 @@ severity: medium
 implementation: readme_present
 description: README exists and has substantial content.
 mappings:
+  cra:
+  - AnnexII
   iso27001:
   - A.5.37
   internal:

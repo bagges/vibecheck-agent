@@ -15,3 +15,37 @@ frameworks:
   - id: internal
     name: Internal policy
     description: Company-specific rules (ownership, documentation, licensing).
+  - id: nis2
+    name: NIS2 Directive (EU 2022/2555), Art. 21(2) risk-management measures
+    description: Technical evidence for cybersecurity risk-management measures. Applies to essential and important entities.
+    controls:
+      Art.21(2)(a): Risk analysis and information system security policies
+      Art.21(2)(b): Incident handling
+      Art.21(2)(c): Business continuity, backup and crisis management
+      Art.21(2)(d): Supply chain security
+      Art.21(2)(e): Security in acquisition, development and maintenance, incl. vulnerability handling and disclosure
+      Art.21(2)(f): Policies to assess the effectiveness of risk-management measures
+      Art.21(2)(g): Basic cyber hygiene practices and cybersecurity training
+      Art.21(2)(h): Cryptography and encryption policies
+      Art.21(2)(i): Human resources security, access control and asset management
+      Art.21(2)(j): Multi-factor authentication and secured communications
+  - id: cra
+    name: Cyber Resilience Act (EU 2024/2847)
+    description: Technical evidence for Annex I essential requirements and related manufacturer duties. Applies to products with digital elements.
+    controls:
+      Art.13(5): Due diligence on third-party components
+      AnnexI.I(2)(a): No known exploitable vulnerabilities at release
+      AnnexI.I(2)(b): Secure by default configuration
+      AnnexI.I(2)(c): Security updates
+      AnnexI.I(2)(d): Protection against unauthorised access
+      AnnexI.I(2)(e): Confidentiality of data
+      AnnexI.I(2)(f): Integrity of data and code
+      AnnexI.I(2)(g): Data minimisation
+      AnnexI.I(2)(j): Limited attack surface
+      AnnexI.I(2)(l): Security-related logging and monitoring
+      AnnexI.II(1): Identify and document components and vulnerabilities (SBOM)
+      AnnexI.II(2): Address vulnerabilities without delay
+      AnnexI.II(3): Regular security tests and reviews
+      AnnexI.II(5): Coordinated vulnerability disclosure policy
+      AnnexII: Information and instructions to the user, contact point
+      AnnexVII: Technical documentation

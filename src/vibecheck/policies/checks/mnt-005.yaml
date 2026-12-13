@@ -5,6 +5,10 @@ severity: medium
 implementation: branch_protection
 description: GitHub reports the default branch as protected.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  cra:
+  - AnnexI.I(2)(f)
   soc2:
   - CC8.1
   iso27001:

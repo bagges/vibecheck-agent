@@ -5,6 +5,8 @@ severity: medium
 implementation: personal_data_indicators
 description: Heuristic search for PII field names and third-party trackers.
 mappings:
+  cra:
+  - AnnexI.I(2)(g)
   gdpr:
   - Art.5
   - Art.25

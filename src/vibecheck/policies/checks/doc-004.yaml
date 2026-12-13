@@ -6,6 +6,11 @@ implementation: operations_docs
 description: A document with architecture, runbook, operations, deploy, design or
   ADR in its path.
 mappings:
+  nis2:
+  - Art.21(2)(a)
+  - Art.21(2)(c)
+  cra:
+  - AnnexVII
   iso27001:
   - A.5.37
   soc2:

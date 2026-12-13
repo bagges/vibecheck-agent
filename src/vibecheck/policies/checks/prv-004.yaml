@@ -6,6 +6,11 @@ implementation: sensitive_logging
 description: 'Heuristic: log or print statements that mention passwords, keys, tokens
   or card data. Always needs human review.'
 mappings:
+  nis2:
+  - Art.21(2)(g)
+  cra:
+  - AnnexI.I(2)(e)
+  - AnnexI.I(2)(l)
   owasp_asvs:
   - V7.1.1
   gdpr:

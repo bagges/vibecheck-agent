@@ -34,6 +34,7 @@ class FrameworkDef(BaseModel):
     id: str
     name: str
     description: str = ""
+    controls: dict[str, str] = Field(default_factory=dict)  # optional catalogue for gap reporting
 
 
 def _policy_dirs(extra: list[Path] | None) -> list[Path]:

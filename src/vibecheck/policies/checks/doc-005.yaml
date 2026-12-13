@@ -7,6 +7,10 @@ description: README, SUPPORT or CONTRIBUTING must name an owner/team with a cont
   (email, @handle or link) and describe a support channel (email, chat, issue tracker,
   ticket system).
 mappings:
+  nis2:
+  - Art.21(2)(a)
+  cra:
+  - AnnexII
   iso27001:
   - A.5.9
   - A.5.37

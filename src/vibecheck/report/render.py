@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 
+from vibecheck.core.coverage import COVERAGE_DISCLAIMER
 from vibecheck.core.models import Report, Status
 
 ICON = {
@@ -13,6 +14,48 @@ ICON = {
 
 def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _coverage_markdown(report: Report) -> list[str]:
+    if not report.coverage:
+        return []
+    out = ["", "## Regulatory coverage (indicative)", "", f"_{COVERAGE_DISCLAIMER}_", ""]
+    if report.coverage_comment:
+        out += [report.coverage_comment, ""]
+    for fw in report.coverage:
+        out += [
+            f"### {fw.name}",
+            "",
+            "| Control | Description | Evidence | Checks |",
+            "|---|---|---|---|",
+        ]
+        for c in fw.controls:
+            out.append(
+                f"| {_cell(c.control)} | {_cell(c.title)} | {c.status.value} "
+                f"| {', '.join(c.checks) or '-'} |"
+            )
+        out.append("")
+    return out
+
+
+def _coverage_html(report: Report) -> list[str]:
+    if not report.coverage:
+        return []
+    parts = [f"<h2>Regulatory coverage (indicative)</h2><p><i>{_e(COVERAGE_DISCLAIMER)}</i></p>"]
+    if report.coverage_comment:
+        parts.append(f"<p>{_e(report.coverage_comment)}</p>")
+    for fw in report.coverage:
+        parts.append(
+            f"<h3>{_e(fw.name)}</h3><table><tr><th>Control</th><th>Description</th>"
+            "<th>Evidence</th><th>Checks</th></tr>"
+        )
+        for c in fw.controls:
+            parts.append(
+                f"<tr><td>{_e(c.control)}</td><td>{_e(c.title)}</td><td>{_e(c.status.value)}</td>"
+                f"<td>{_e(', '.join(c.checks) or '-')}</td></tr>"
+            )
+        parts.append("</table>")
+    return parts
 
 
 def to_markdown(report: Report) -> str:
@@ -43,6 +86,7 @@ def to_markdown(report: Report) -> str:
             f"| {_cell(summary)} |"
         )
 
+    out += _coverage_markdown(report)
     waived = [r for r in report.results if r.status in (Status.WAIVED, Status.DISABLED) and r.note]
     if waived:
         out += ["", "## Waived or disabled checks", ""]
@@ -139,6 +183,7 @@ def to_html(report: Report, watermark: str = POWERED_BY) -> str:
             f"<td>{_e(r.summary or r.note or '')}</td></tr>"
         )
     parts.append("</table>")
+    parts += _coverage_html(report)
     waived = [r for r in report.results if r.status in (Status.WAIVED, Status.DISABLED) and r.note]
     if waived:
         items = "".join(
