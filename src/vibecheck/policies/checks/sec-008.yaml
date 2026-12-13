@@ -6,6 +6,11 @@ implementation: actions_hardening
 description: Third-party actions pinned to SHA, pull_request_target usage, explicit
   permissions.
 mappings:
+  nis2:
+  - Art.21(2)(d)
+  - Art.21(2)(e)
+  cra:
+  - Art.13(5)
   owasp_asvs:
   - V14.1
   soc2:

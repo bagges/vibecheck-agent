@@ -6,6 +6,11 @@ implementation: lockfiles
 description: Lockfile or pinned versions for npm/yarn/pnpm, Cargo, Go and Python manifests
   (reproducible builds, supply chain).
 mappings:
+  nis2:
+  - Art.21(2)(d)
+  cra:
+  - AnnexI.II(1)
+  - Art.13(5)
   owasp_asvs:
   - V14.2.4
   soc2:

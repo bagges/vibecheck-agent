@@ -6,6 +6,10 @@ implementation: tests_present
 description: Test files by language convention. Checks existence, not coverage or
   quality.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  cra:
+  - AnnexI.II(3)
   soc2:
   - CC8.1
   iso27001:

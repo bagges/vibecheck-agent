@@ -6,6 +6,12 @@ implementation: iac_misconfig
 description: trivy config over Dockerfile, Kubernetes, Terraform, CloudFormation and
   similar.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  - Art.21(2)(g)
+  cra:
+  - AnnexI.I(2)(b)
+  - AnnexI.I(2)(j)
   owasp_asvs:
   - V14.1
   soc2:

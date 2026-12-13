@@ -5,5 +5,7 @@ severity: low
 implementation: contributors
 description: Bus factor above one in the available history.
 mappings:
+  nis2:
+  - Art.21(2)(c)
   internal:
   - OWN

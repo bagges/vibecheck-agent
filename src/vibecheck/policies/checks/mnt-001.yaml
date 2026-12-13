@@ -5,6 +5,8 @@ severity: medium
 implementation: codeowners
 description: Review responsibility is defined in the repository.
 mappings:
+  nis2:
+  - Art.21(2)(i)
   soc2:
   - CC8.1
   iso27001:

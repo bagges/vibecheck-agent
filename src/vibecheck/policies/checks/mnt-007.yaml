@@ -6,6 +6,10 @@ implementation: ci_present
 description: GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure Pipelines, CodeBuild,
   etc.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  cra:
+  - AnnexI.II(3)
   soc2:
   - CC8.1
   iso27001:

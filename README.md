@@ -73,7 +73,7 @@ flowchart TD
 | 🧭 | **Governance** | Does an application with the same features already exist? (CNCF Landscape, GitHub, internal catalogs) |
 
 Run `vibecheck checks` for the full list with IDs, severities and framework mappings (OWASP ASVS,
-GDPR, SOC 2, ISO 27001, internal policy). Details of the less obvious checks are
+GDPR, SOC 2, ISO 27001, NIS2, Cyber Resilience Act, internal policy). Every report also has an indicative **Regulatory coverage** table for NIS2, CRA and ISO 27001 (evidenced, gap, needs review, no automated check), with a short LLM comment when an LLM is on. It is technical evidence only, not a compliance statement. Details of the less obvious checks are
 [further down](#-checks-beyond-scanners).
 
 Check statuses in a report:

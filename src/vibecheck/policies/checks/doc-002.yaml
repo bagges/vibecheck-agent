@@ -6,6 +6,8 @@ implementation: readme_quality
 requires_llm: true
 description: LLM assessment. Never fails on its own, only asks for human review.
 mappings:
+  cra:
+  - AnnexII
   iso27001:
   - A.5.37
   internal:

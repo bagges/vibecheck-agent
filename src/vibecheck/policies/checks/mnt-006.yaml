@@ -5,6 +5,12 @@ severity: medium
 implementation: dependency_automation
 description: Dependabot or Renovate configuration present.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  - Art.21(2)(g)
+  cra:
+  - AnnexI.I(2)(c)
+  - AnnexI.II(2)
   owasp_asvs:
   - V14.2.1
   soc2:

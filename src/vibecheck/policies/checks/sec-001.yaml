@@ -5,6 +5,11 @@ severity: critical
 implementation: secrets
 description: Runs gitleaks over the working tree and history. Values are redacted.
 mappings:
+  nis2:
+  - Art.21(2)(e)
+  - Art.21(2)(i)
+  cra:
+  - AnnexI.I(2)(d)
   owasp_asvs:
   - V2.10.4
   soc2:

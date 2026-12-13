@@ -6,6 +6,11 @@ implementation: sensitive_files
 description: .env, private keys, keystores, tfstate, credentials.json in the git tree
   (example/sample files are ignored).
 mappings:
+  nis2:
+  - Art.21(2)(i)
+  cra:
+  - AnnexI.I(2)(d)
+  - AnnexI.I(2)(e)
   owasp_asvs:
   - V2.10.4
   soc2:

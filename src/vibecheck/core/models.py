@@ -54,7 +54,29 @@ class CheckResult(BaseModel):
     note: str | None = None  # waiver / override explanation
 
 
+class CoverageStatus(StrEnum):
+    EVIDENCED = "evidenced"  # every evaluated mapped check passed
+    GAP = "gap"  # a mapped check failed or errored
+    REVIEW = "needs_review"
+    NOT_EVALUATED = "not_evaluated"  # mapped checks were disabled, skipped, waived or n/a
+    NO_CHECK = "no_automated_check"  # no check maps to this control
+
+
+class ControlCoverage(BaseModel):
+    control: str
+    title: str = ""
+    status: CoverageStatus
+    checks: list[str] = Field(default_factory=list)
+
+
+class FrameworkCoverage(BaseModel):
+    framework: str
+    name: str
+    controls: list[ControlCoverage] = Field(default_factory=list)
+
+
 class ModelInfo(BaseModel):
+
     provider: str
     model_id: str | None = None
 
@@ -70,6 +92,8 @@ class Report(BaseModel):
     llm: ModelInfo | None = None
     verdict: Verdict = Verdict.APPROVED
     summary: str | None = None  # optional LLM-written executive summary
+    coverage: list[FrameworkCoverage] = Field(default_factory=list)  # indicative only
+    coverage_comment: str | None = None  # optional LLM comment on the coverage
     warnings: list[str] = Field(default_factory=list)
     results: list[CheckResult] = Field(default_factory=list)
 
@@ -89,5 +113,10 @@ def filter_by_framework(report: Report, framework: str) -> Report:
     """Return a copy of the report that only contains checks mapped to `framework`."""
     results = [r for r in report.results if framework in r.mappings]
     return report.model_copy(
-        update={"results": results, "verdict": compute_verdict(results), "frameworks": [framework]}
+        update={
+            "results": results,
+            "verdict": compute_verdict(results),
+            "frameworks": [framework],
+            "coverage": [c for c in report.coverage if c.framework == framework],
+        }
     )
