@@ -59,7 +59,8 @@ def scan_cmd(
             except PdfUnavailable as exc:
                 typer.echo(f"error: {exc}", err=True)
                 raise typer.Exit(2) from exc
-        typer.echo(f"verdict: {report.verdict.value} (reports in {out})")
+        score = f"score: {report.score.percent}%, " if report.score else ""
+        typer.echo(f"{score}verdict: {report.verdict.value} (reports in {out})")
     else:
         typer.echo(markdown)
 

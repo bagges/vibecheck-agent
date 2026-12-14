@@ -11,7 +11,7 @@ from vibecheck.core.config import OrgConfig, parse_repo_config, resolve
 from vibecheck.core.context import Context, GitHubInfo, detect_languages
 from vibecheck.core.coverage import build_coverage, coverage_frameworks
 from vibecheck.core.engine import run_checks
-from vibecheck.core.models import ModelInfo, Report, compute_verdict
+from vibecheck.core.models import ModelInfo, Report, compute_score, compute_verdict
 from vibecheck.core.policy import load_checks, load_frameworks, policy_version
 
 REPO_CONFIG = ".vibecheck.yaml"
@@ -78,6 +78,7 @@ def scan(target: str, opts: ScanOptions) -> Report:
             languages=sorted(ctx.languages),
             llm=model_info,
             verdict=compute_verdict(results),
+            score=compute_score(results),
             warnings=cfg.warnings,
             results=results,
             coverage=build_coverage(results, load_frameworks(), coverage_frameworks(cfg.frameworks)),

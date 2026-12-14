@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 from vibecheck import __version__
-from vibecheck.core.models import CheckResult, Finding, Report, Severity, Status, Verdict
+from vibecheck.core.models import CheckResult, Finding, Report, Score, Severity, Status, Verdict
 from vibecheck.github import RepoTooLarge
 from vibecheck.report.render import POWERED_BY, PdfUnavailable
 from vibecheck.report.render import to_html as render_html
@@ -27,7 +27,7 @@ API_VERSION = 1
 
 __all__ = [
     "API_VERSION", "POWERED_BY", "CheckResult", "Finding", "PdfUnavailable", "RepoTooLarge",
-    "Report", "Severity", "Status", "Verdict", "__version__", "llm_model_id",
+    "Report", "Score", "Severity", "Status", "Verdict", "__version__", "llm_model_id",
     "parse_github_repo", "render_html", "render_pdf", "scan_github",
 ]  # fmt: skip
 
