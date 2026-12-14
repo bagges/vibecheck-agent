@@ -3,9 +3,10 @@ from __future__ import annotations
 import re
 import time
 
+from vibecheck.checks.derive import find_owner, manifest_hint
 from vibecheck.core.context import Context, Outcome
 from vibecheck.core.engine import register
-from vibecheck.core.models import Status
+from vibecheck.core.models import Finding, Severity, Status
 
 STALE_DAYS = 365
 
@@ -27,9 +28,25 @@ def codeowners(ctx: Context) -> Outcome:
 
 @register("owner_declared")
 def owner_declared(ctx: Context) -> Outcome:
-    if ctx.manifest.owner:
-        return Outcome(Status.PASS, f"owner: {ctx.manifest.owner}")
-    return Outcome(Status.FAIL, "no `manifest.owner` in .vibecheck.yaml")
+    owner = find_owner(ctx)
+    if owner and owner.strong:
+        return Outcome(Status.PASS, f"owner: {owner.name} (from {owner.source})")
+    hint = Finding(
+        title="Name an accountable owner", severity=Severity.LOW,
+        detail=manifest_hint(owner=None),
+    )  # fmt: skip
+    if owner:
+        return Outcome(
+            Status.NEEDS_REVIEW,
+            f"only the GitHub account {owner.name} identifies an owner; no CODEOWNERS entry, "
+            "package author or README owner line",
+            [hint],
+        )
+    return Outcome(
+        Status.FAIL,
+        "no owner found: no manifest.owner, CODEOWNERS entry, package author or README owner line",
+        [hint],
+    )
 
 
 @register("recent_activity")

@@ -3,7 +3,8 @@ title: Data classification declared
 category: privacy
 severity: medium
 implementation: data_classification_declared
-description: '`manifest.data_classification` is set explicitly.'
+description: '`manifest.data_classification` is set explicitly. Undeclared is fine unless
+  the code shows personal-data or tracker indicators.'
 mappings:
   gdpr:
   - Art.30

@@ -1,9 +1,11 @@
 id: MNT-002
-title: Owner declared in manifest
+title: Owner identified
 category: maintainer
-severity: high
+severity: medium
 implementation: owner_declared
-description: '`manifest.owner` in .vibecheck.yaml names an accountable person or team.'
+description: 'An accountable person or team is named: `manifest.owner` in .vibecheck.yaml,
+  a CODEOWNERS entry, the package author or maintainers, or an owner line in the README.
+  Only the GitHub account is a weak answer (needs review).'
 mappings:
   nis2:
   - Art.21(2)(a)
