@@ -88,9 +88,25 @@ can be at 80% and still show that it has a critical finding. The score is in `re
 CLI output. The verdict stays in the JSON for CI (`--fail-on`);
 `to_html(report, show_verdict=False)` leaves it out of a report.
 
-Secrets found by gitleaks in test, example, fixture or template files, or by the low-confidence
-`generic-api-key` rule, are reported as "needs review", not as critical failures. Privacy
-indicators ignore translations, tests and fixtures, and count trackers only by domain or call.
+**Test, example and docs files do not fail checks.** Findings in tests, fixtures, examples,
+docs (`*.md`, `*.rst`, `*.adoc`) and templates are still listed, but at low severity or as
+"needs review": committed keys under `tests/` (SEC-007), secrets there or in shipped sample
+config such as `defaults/` (SEC-001), vulnerable dependencies in `examples/` manifests (SEC-002)
+and static-analysis findings (SEC-003). Low-confidence secret rules (`generic-api-key`,
+`curl-auth-header`) are "needs review" everywhere. The definition lives in
+`vibecheck/core/paths.py`.
+
+**One problem, one check.** SEC-003 ignores semgrep rules that other checks own: secrets
+(SEC-001), GitHub Actions and Dependabot (SEC-008, MNT-006) and Dockerfiles (SEC-004). Trivy's
+"runs as root" (DS-0002) and "apt-get without --no-install-recommends" (DS-0029) are hardening
+advice (medium), not high misconfigurations. Five or more high-severity static-analysis findings
+in application code make SEC-003 a critical failure: dozens of injection findings are not the same
+as one weak hash.
+
+**Organisation defaults count.** A `SECURITY.md` in the owner's `.github` repository (GitHub's
+organisation-wide default) passes DOC-003. Contributors (MNT-004) are counted from `git log`, bots
+excluded. Privacy indicators need a real field name (`passport_number`, not the `passport` auth
+library), and a single indicator without a declared classification is "needs review".
 
 Check statuses in a report:
 

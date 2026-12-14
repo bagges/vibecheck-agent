@@ -74,6 +74,10 @@ def security_policy(ctx: Context) -> Outcome:
     for rel in ("SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"):
         if (ctx.repo_path / rel).is_file():
             return Outcome(Status.PASS, f"found {rel}")
+    if ctx.github and ctx.github.org_security_policy:
+        return Outcome(
+            Status.PASS, f"found {ctx.github.org_security_policy} (organisation-wide policy)"
+        )
     return Outcome(Status.FAIL, "no SECURITY.md (how to report vulnerabilities)")
 
 

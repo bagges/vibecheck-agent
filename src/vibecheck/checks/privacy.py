@@ -22,11 +22,11 @@ TRACKERS = re.compile(
 # Translations, tests and fixtures name fields and trackers without processing any data.
 NOISE_PATH = re.compile(
     r"(^|/)(i18n|locales?|translations?|lang|tests?|__tests__|testdata|fixtures?|mocks?|"
-    r"__mocks__|specs?|e2e|docs?)(/|$)|(_test|\.test|\.spec)\.",
+    r"__mocks__|specs?|it|e2e|docs?|examples?|samples?)(/|$)|(_test|\.test|\.spec)\.",
     re.IGNORECASE,
 )
 PII_FIELDS = re.compile(
-    r"\b(date_of_birth|dateOfBirth|birthdate|ssn|social_security|passport(_number)?|"
+    r"\b(date_of_birth|dateOfBirth|birthdate|ssn|social_security|passport_?(?:number|no|id)|"
     r"national_id|iban|credit_card|card_number|phone_number|first_name|last_name|home_address)\b",
     re.IGNORECASE,
 )
@@ -49,9 +49,15 @@ def data_classification_declared(ctx: Context) -> Outcome:
         title="Declare the data classification", severity=Severity.LOW,
         detail=manifest_hint(classification="personal"), rule_id="hint",
     )  # fmt: skip
+    if len(indicators) == 1:  # one field name is a hint, not evidence
+        return Outcome(
+            Status.NEEDS_REVIEW,
+            "no classification declared, and 1 indicator of personal data or trackers found",
+            [*indicators, hint],
+        )
     return Outcome(
         Status.FAIL,
-        f"no classification declared, but {len(indicators)} indicator(s) of personal data or "
+        f"no classification declared, but {len(indicators)} indicators of personal data or "
         "trackers found, so the app is probably 'personal'",
         [*indicators[:29], hint],
     )
