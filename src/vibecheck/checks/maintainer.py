@@ -33,7 +33,7 @@ def owner_declared(ctx: Context) -> Outcome:
         return Outcome(Status.PASS, f"owner: {owner.name} (from {owner.source})")
     hint = Finding(
         title="Name an accountable owner", severity=Severity.LOW,
-        detail=manifest_hint(owner=None),
+        detail=manifest_hint(owner=None), rule_id="hint",
     )  # fmt: skip
     if owner:
         # A repo must not lose points for having no .vibecheck.yaml: the account that hosts it

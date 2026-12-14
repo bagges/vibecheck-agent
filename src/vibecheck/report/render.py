@@ -60,11 +60,10 @@ def _coverage_html(report: Report) -> list[str]:
 
 def _score_note(score: Score) -> str:
     notes = []
-    if score.capped:
-        notes.append(f"held at {score.percent}% because a critical or high check failed "
-                     f"(would be {score.raw_percent}%)")  # fmt: skip
-    elif score.blocker:
-        notes.append("a critical or high check failed")
+    if score.critical:
+        notes.append(f"{score.critical_failures} critical check(s) failed, whatever the score")
+    if score.high_failures:
+        notes.append(f"{score.high_failures} high-severity check(s) failed")
     if score.incomplete:
         notes.append("some checks could not run, so the score may be off")
     return "; ".join(notes)
@@ -165,6 +164,8 @@ def _badge(value: str, label: str | None = None) -> str:
 def _score_color(score: Score | None) -> str:
     if score is None:
         return "#555"
+    if score.critical:
+        return "#c62828"  # red however high the number is
     return "#2e7d32" if score.percent >= 80 else "#ef6c00" if score.percent >= 50 else "#c62828"
 
 
@@ -232,8 +233,10 @@ def _headline_html(report: Report, verdict: str, show_verdict: bool) -> str:
     score = report.score
     label = f"Score: {score.percent}%" if score else "Score: not available"
     parts = [f'<span class="verdict" style="background:{_score_color(score)}">{_e(label)}</span>']
-    if score and score.blocker:
+    if score and score.critical:
         parts.append('<span class="verdict" style="background:#c62828">Critical issue</span>')
+    elif score and score.blocker:
+        parts.append('<span class="verdict" style="background:#ef6c00">High-severity issue</span>')
     if show_verdict:
         color = _BADGE.get(verdict, "#555")
         parts.append(f'<span class="verdict" style="background:{color}">Verdict: {_e(verdict)}</span>')

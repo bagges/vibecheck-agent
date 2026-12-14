@@ -77,12 +77,20 @@ GDPR, SOC 2, ISO 27001, NIS2, Cyber Resilience Act, internal policy). Every repo
 [further down](#-checks-beyond-scanners).
 
 Every report also has a **score** from 0 to 100. A passed check earns its severity weight
-(critical 10, high 5, medium 2, low 1, info 0), "needs review" earns half, a failed check nothing.
-Checks that are n/a, disabled, skipped or waived do not count, and neither do errored checks (the
-score is then marked `incomplete`). A failed critical or high check holds the score at 50 and sets
-`blocker`, so a leaked secret cannot hide behind many passing checks. The score is in
-`report.json` (`score`), the Markdown, HTML and PDF reports, and the CLI output. The verdict stays
-in the JSON for CI (`--fail-on`); `to_html(report, show_verdict=False)` leaves it out of a report.
+(critical 10, high 5, medium 2, low 1, info 0), "needs review" earns half. A failed check earns
+partial credit by its number of findings: one finding half, two to five a quarter, more nothing, so
+one root Dockerfile is not the same as eighty injection findings. Checks that are n/a, disabled,
+skipped or waived do not count, and neither do errored checks (the score is then `incomplete`).
+Serious failures are not capped, they are flagged: a failed critical check turns the score red with
+a "Critical issue" badge, a failed high check adds a "High-severity issue" badge, so a repository
+can be at 80% and still show that it has a critical finding. The score is in `report.json`
+(`score`, with `critical_failures` and `high_failures`), the Markdown, HTML and PDF reports, and the
+CLI output. The verdict stays in the JSON for CI (`--fail-on`);
+`to_html(report, show_verdict=False)` leaves it out of a report.
+
+Secrets found by gitleaks in test, example, fixture or template files, or by the low-confidence
+`generic-api-key` rule, are reported as "needs review", not as critical failures. Privacy
+indicators ignore translations, tests and fixtures, and count trackers only by domain or call.
 
 Check statuses in a report:
 
