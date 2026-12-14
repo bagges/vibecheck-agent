@@ -491,7 +491,9 @@ model are recorded in each report. Add a provider in `models/factory.py` and `Mo
 - **MNT-002 owner and PRV-001 data classification need no `.vibecheck.yaml`.** The owner is read
   from `manifest.owner`, then CODEOWNERS, the package author or maintainers (`package.json`,
   `pyproject.toml`, `Cargo.toml`; template placeholders are ignored) and a README owner line. If
-  only the GitHub account is known, the result is "needs review". A missing classification fails
+  only the GitHub account is known (or, in a local scan, the git remote or main author), the
+  check still passes and suggests naming a team, so a repository is never penalised for having no
+  `.vibecheck.yaml`. A missing classification fails
   only when the code shows personal-data or tracker indicators. Either way the finding carries a
   one-line `manifest: {...}` snippet to paste into `.vibecheck.yaml`.
 - **DOC-005 owner and support:** README/SUPPORT/CONTRIBUTING must name an owner with a contact and

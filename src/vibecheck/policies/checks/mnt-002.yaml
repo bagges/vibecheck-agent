@@ -5,7 +5,8 @@ severity: medium
 implementation: owner_declared
 description: 'An accountable person or team is named: `manifest.owner` in .vibecheck.yaml,
   a CODEOWNERS entry, the package author or maintainers, or an owner line in the README.
-  Only the GitHub account is a weak answer (needs review).'
+  Without any of these, the GitHub account (or the git history of a local scan) counts,
+  with a hint to name a team. A repo is never penalised for lacking a .vibecheck.yaml.'
 mappings:
   nis2:
   - Art.21(2)(a)

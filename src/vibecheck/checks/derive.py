@@ -99,8 +99,25 @@ def _readme(ctx: Context) -> Owner | None:
     return None
 
 
+BOTS = re.compile(r"\[bot\]|dependabot|renovate|github-actions", re.IGNORECASE)
+REMOTE = re.compile(r"github\.com[:/]+([\w.-]+)/")
+
+
+def _git_owner(ctx: Context) -> Owner | None:
+    """Local scans have no GitHub metadata: use the remote's account, else the main author."""
+    if (remote := ctx.git("remote", "get-url", "origin")) and (m := REMOTE.search(remote)):
+        return Owner(f"{m.group(1)} (GitHub account)", "git remote", strong=False)
+    authors = [a for a in (ctx.git("log", "-n", "200", "--format=%an") or "").splitlines()
+               if a and not BOTS.search(a)]  # fmt: skip
+    if authors:
+        top = max(set(authors), key=authors.count)
+        return Owner(f"{top} (most commits)", "git history", strong=False)
+    return None
+
+
 def find_owner(ctx: Context) -> Owner | None:
-    """Most explicit source first. The GitHub account alone is a weak answer."""
+    """Most explicit source first. The GitHub account or git history alone is a weak answer:
+    it identifies someone, but nobody has said who is accountable."""
     if ctx.manifest.owner:
         return Owner(ctx.manifest.owner, ".vibecheck.yaml")
     for source in (_codeowners, _package_metadata, _readme):
@@ -110,7 +127,7 @@ def find_owner(ctx: Context) -> Owner | None:
         login = ctx.github.slug.split("/", 1)[0]
         kind = (ctx.github.owner_type or "account").lower()
         return Owner(f"{login} ({kind})", "GitHub account", strong=False)
-    return None
+    return _git_owner(ctx)
 
 
 def manifest_hint(owner: str | None = None, classification: str = "internal") -> str:

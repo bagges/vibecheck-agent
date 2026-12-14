@@ -36,10 +36,12 @@ def owner_declared(ctx: Context) -> Outcome:
         detail=manifest_hint(owner=None),
     )  # fmt: skip
     if owner:
+        # A repo must not lose points for having no .vibecheck.yaml: the account that hosts it
+        # is its owner until someone names a team. The finding only suggests being explicit.
         return Outcome(
-            Status.NEEDS_REVIEW,
-            f"only the GitHub account {owner.name} identifies an owner; no CODEOWNERS entry, "
-            "package author or README owner line",
+            Status.PASS,
+            f"owner: {owner.name} (from {owner.source}); no CODEOWNERS entry, package author or "
+            "README owner line names a team",
             [hint],
         )
     return Outcome(

@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 from vibecheck.core.config import Manifest, OrgConfig, RepoConfig, resolve
 from vibecheck.core.context import Context, GitHubInfo, detect_languages
@@ -66,11 +67,27 @@ def test_owner_from_readme_line(tmp_path):
     assert status == Status.PASS and "Team Payments" in summary and "README" in summary
 
 
-def test_only_the_github_account_needs_review(tmp_path):
+def test_only_the_github_account_still_passes_with_a_hint(tmp_path):
     gh = GitHubInfo(slug="acme/app", owner_type="Organization")
     r = run(tmp_path, {"main.py": "x = 1\n"}, github=gh)["MNT-002"]
-    assert r.status == Status.NEEDS_REVIEW and "acme (organization)" in r.summary
+    assert r.status == Status.PASS and "acme (organization)" in r.summary
     assert "manifest: {owner:" in r.findings[0].detail
+
+
+def git(path, *args):
+    subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True)
+
+
+def test_local_scan_uses_the_git_remote_then_the_main_author(tmp_path):
+    (tmp_path / "main.py").write_text("x = 1\n")
+    git(tmp_path, "init", "-q")
+    for author in ("Alice", "Alice", "Bob", "dependabot[bot]", "dependabot[bot]", "dependabot[bot]"):
+        git(tmp_path, "-c", f"user.name={author}", "-c", "user.email=a@acme.io",
+            "commit", "-q", "--allow-empty", "-m", "c")  # fmt: skip
+    r = run(tmp_path, {})["MNT-002"]
+    assert r.status == Status.PASS and "Alice (most commits)" in r.summary
+    git(tmp_path, "remote", "add", "origin", "git@github.com:acme/app.git")
+    assert "acme (GitHub account)" in run(tmp_path, {})["MNT-002"].summary
 
 
 def test_nothing_found_fails_with_a_hint(tmp_path):
@@ -83,6 +100,21 @@ def test_explicit_codeowners_beats_the_github_account(tmp_path):
     gh = GitHubInfo(slug="acme/app", owner_type="User")
     r = run(tmp_path, {"CODEOWNERS": "* @alice\n"}, github=gh)["MNT-002"]
     assert r.status == Status.PASS and "@alice" in r.summary
+
+
+def test_a_repo_without_vibecheck_yaml_scores_like_one_with_it(tmp_path):
+    from vibecheck.core.models import compute_score
+
+    files = {"main.py": "print(1)\n", "README.md": "# App\n" + "text " * 80, "LICENSE": "MIT"}
+    gh = GitHubInfo(slug="acme/app", owner_type="User")
+    bare = run(tmp_path / "bare", files, github=gh)
+    declared = run(tmp_path / "decl", files,
+                   manifest=Manifest(owner="acme", data_classification="internal"), github=gh)  # fmt: skip
+    for check_id in ("MNT-002", "PRV-001"):
+        assert bare[check_id].status == declared[check_id].status == Status.PASS
+    same = compute_score(list(bare.values())).percent == compute_score(list(declared.values())).percent
+    assert same
+    assert not any(r.status == Status.FAIL and "vibecheck.yaml" in r.summary for r in bare.values())
 
 
 def test_undeclared_classification_without_indicators_passes(tmp_path):
