@@ -38,6 +38,7 @@ def test_documentation_license_and_owners(tmp_path):
     assert r["DOC-001"].status == Status.PASS
     assert r["CMP-001"].status == Status.PASS
     assert r["MNT-001"].status == Status.PASS
+    assert r["MNT-002"].status == Status.PASS  # owner from CODEOWNERS
 
 
 def test_missing_docs_fail(tmp_path):

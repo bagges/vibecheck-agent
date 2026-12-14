@@ -40,6 +40,7 @@ class GitHubInfo:
     branch_protected: bool | None = None
     archived: bool | None = None
     visibility: str | None = None
+    owner_type: str | None = None  # 'User' or 'Organization'
 
 
 @dataclass

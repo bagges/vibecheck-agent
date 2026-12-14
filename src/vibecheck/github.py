@@ -131,6 +131,7 @@ def fetch_info(slug: str) -> GitHubInfo | None:
         default_branch=repo.get("default_branch"),
         archived=repo.get("archived"),
         visibility=repo.get("visibility"),
+        owner_type=(repo.get("owner") or {}).get("type"),
         branch_protected=branch.get("protected") if branch else None,
     )
 

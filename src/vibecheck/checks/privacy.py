@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 
+from vibecheck.checks.derive import manifest_hint
 from vibecheck.core.context import Context, Outcome
 from vibecheck.core.engine import register
 from vibecheck.core.models import Finding, Severity, Status
@@ -28,11 +29,27 @@ def data_classification_declared(ctx: Context) -> Outcome:
     # `internal` is also the default value, so only an explicitly set field counts.
     if "data_classification" in ctx.manifest.model_fields_set:
         return Outcome(Status.PASS, f"data classification: {ctx.manifest.data_classification}")
-    return Outcome(Status.FAIL, "no `manifest.data_classification` declared in .vibecheck.yaml")
+    # Nothing to find the answer in, but the code hints at it: only indicators make this a failure.
+    indicators = _indicators(ctx)
+    if not indicators:
+        return Outcome(
+            Status.PASS,
+            "no classification declared, and no personal-data or tracker indicators found "
+            "(treated as 'internal')",
+        )
+    hint = Finding(
+        title="Declare the data classification", severity=Severity.LOW,
+        detail=manifest_hint(classification="personal"),
+    )  # fmt: skip
+    return Outcome(
+        Status.FAIL,
+        f"no classification declared, but {len(indicators)} indicator(s) of personal data or "
+        "trackers found, so the app is probably 'personal'",
+        [*indicators[:29], hint],
+    )
 
 
-@register("personal_data_indicators")
-def personal_data_indicators(ctx: Context) -> Outcome:
+def _indicators(ctx: Context) -> list[Finding]:
     findings: list[Finding] = []
     seen: set[tuple[str, str]] = set()
     for path in ctx.files(max_bytes=300_000):
@@ -49,6 +66,13 @@ def personal_data_indicators(ctx: Context) -> Outcome:
                         title=f"{kind}: {match.group(0)}", severity=Severity.MEDIUM, location=rel
                     )
                 )
+    return findings
+
+
+@register("personal_data_indicators")
+def personal_data_indicators(ctx: Context) -> Outcome:
+    findings = _indicators(ctx)
+    declared = "data_classification" in ctx.manifest.model_fields_set
     if not findings:
         return Outcome(Status.PASS, "no personal-data or tracker indicators found")
     if ctx.manifest.data_classification in ("personal", "confidential"):
@@ -57,10 +81,12 @@ def personal_data_indicators(ctx: Context) -> Outcome:
             f"{len(findings)} indicator(s); app is declared as '{ctx.manifest.data_classification}'",
             findings[:30],
         )
+    state = (
+        f"app is declared '{ctx.manifest.data_classification}'"
+        if declared else "no data classification is declared"
+    )
     return Outcome(
-        Status.NEEDS_REVIEW,
-        f"{len(findings)} indicator(s) of personal data, but app is declared "
-        f"'{ctx.manifest.data_classification}'",
+        Status.NEEDS_REVIEW, f"{len(findings)} indicator(s) of personal data, but {state}",
         findings[:30],
     )
 
