@@ -76,6 +76,14 @@ Run `vibecheck checks` for the full list with IDs, severities and framework mapp
 GDPR, SOC 2, ISO 27001, NIS2, Cyber Resilience Act, internal policy). Every report also has an indicative **Regulatory coverage** table for NIS2, CRA and ISO 27001 (evidenced, gap, needs review, no automated check), with a short LLM comment when an LLM is on. It is technical evidence only, not a compliance statement. Details of the less obvious checks are
 [further down](#-checks-beyond-scanners).
 
+Every report also has a **score** from 0 to 100. A passed check earns its severity weight
+(critical 10, high 5, medium 2, low 1, info 0), "needs review" earns half, a failed check nothing.
+Checks that are n/a, disabled, skipped or waived do not count, and neither do errored checks (the
+score is then marked `incomplete`). A failed critical or high check holds the score at 50 and sets
+`blocker`, so a leaked secret cannot hide behind many passing checks. The score is in
+`report.json` (`score`), the Markdown, HTML and PDF reports, and the CLI output. The verdict stays
+in the JSON for CI (`--fail-on`); `to_html(report, show_verdict=False)` leaves it out of a report.
+
 Check statuses in a report:
 
 | Status | Meaning |

@@ -3,7 +3,7 @@ from __future__ import annotations
 import html
 
 from vibecheck.core.coverage import COVERAGE_DISCLAIMER
-from vibecheck.core.models import Report, Status
+from vibecheck.core.models import Report, Score, Status
 
 ICON = {
     Status.PASS: "PASS", Status.FAIL: "FAIL", Status.NEEDS_REVIEW: "REVIEW",
@@ -58,12 +58,28 @@ def _coverage_html(report: Report) -> list[str]:
     return parts
 
 
-def to_markdown(report: Report) -> str:
+def _score_note(score: Score) -> str:
+    notes = []
+    if score.capped:
+        notes.append(f"held at {score.percent}% because a critical or high check failed "
+                     f"(would be {score.raw_percent}%)")  # fmt: skip
+    elif score.blocker:
+        notes.append("a critical or high check failed")
+    if score.incomplete:
+        notes.append("some checks could not run, so the score may be off")
+    return "; ".join(notes)
+
+
+def to_markdown(report: Report, show_verdict: bool = True) -> str:
+    score = report.score
+    head = [f"**Score: {score.percent}%**" + (f" ({_score_note(score)})" if _score_note(score) else "")
+            if score else "**Score: not available**", ""]  # fmt: skip
+    if show_verdict:
+        head += [f"Verdict: {report.verdict.value}", ""]
     out = [
         f"# vibecheck report: {report.app}",
         "",
-        f"**Verdict: {report.verdict.value}**",
-        "",
+        *head,
         f"- Commit: `{report.commit or 'unknown'}`",
         f"- Generated: {report.generated_at:%Y-%m-%d %H:%M UTC}",
         f"- Frameworks: {', '.join(report.frameworks) or 'none'}",
@@ -146,7 +162,13 @@ def _badge(value: str, label: str | None = None) -> str:
     return f'<span class="st" style="color:{color}">{_e(label or value)}</span>'
 
 
-def to_html(report: Report, watermark: str = POWERED_BY) -> str:
+def _score_color(score: Score | None) -> str:
+    if score is None:
+        return "#555"
+    return "#2e7d32" if score.percent >= 80 else "#ef6c00" if score.percent >= 50 else "#c62828"
+
+
+def to_html(report: Report, watermark: str = POWERED_BY, show_verdict: bool = True) -> str:
     """Self-contained HTML (inline CSS, no external resources). All values are escaped."""
     llm = f"{report.llm.provider} / {report.llm.model_id}" if report.llm else "not used"
     verdict = report.verdict.value
@@ -156,8 +178,7 @@ def to_html(report: Report, watermark: str = POWERED_BY) -> str:
         f"<style>{_CSS}</style></head><body>",
         f'<div class="wm" aria-hidden="true"><span>{_e(watermark)}</span></div>',
         f"<h1>vibecheck report: {_e(report.app)}</h1>",
-        (f'<p><span class="verdict" style="background:{_BADGE.get(verdict, "#555")}">'
-        f"Verdict: {_e(verdict)}</span></p>"),
+        _headline_html(report, verdict, show_verdict),
         '<ul class="meta">',
         f"<li>Commit: <code>{_e(report.commit or 'unknown')}</code></li>",
         f"<li>Generated: {report.generated_at:%Y-%m-%d %H:%M UTC}</li>",
@@ -207,6 +228,20 @@ def to_html(report: Report, watermark: str = POWERED_BY) -> str:
     return "".join(parts)
 
 
+def _headline_html(report: Report, verdict: str, show_verdict: bool) -> str:
+    score = report.score
+    label = f"Score: {score.percent}%" if score else "Score: not available"
+    parts = [f'<span class="verdict" style="background:{_score_color(score)}">{_e(label)}</span>']
+    if score and score.blocker:
+        parts.append('<span class="verdict" style="background:#c62828">Critical issue</span>')
+    if show_verdict:
+        color = _BADGE.get(verdict, "#555")
+        parts.append(f'<span class="verdict" style="background:{color}">Verdict: {_e(verdict)}</span>')
+    note = _score_note(score) if score else ""
+    extra = f'<br><small class="meta">{_e(note)}</small>' if note else ""
+    return f"<p>{' '.join(parts)}{extra}</p>"
+
+
 class PdfUnavailable(RuntimeError):
     pass
 
@@ -215,10 +250,11 @@ def _no_fetch(url: str, *args, **kwargs):
     raise ValueError(f"external resource blocked: {url}")
 
 
-def to_pdf(report: Report, watermark: str = POWERED_BY) -> bytes:
+def to_pdf(report: Report, watermark: str = POWERED_BY, show_verdict: bool = True) -> bytes:
     """Render the HTML report to PDF with WeasyPrint (`pip install vibecheck[pdf]`)."""
     try:
         from weasyprint import HTML
     except (ImportError, OSError) as exc:  # OSError: native pango libs missing
         raise PdfUnavailable(f"PDF output needs WeasyPrint and its system libs: {exc}") from exc
-    return HTML(string=to_html(report, watermark), url_fetcher=_no_fetch).write_pdf()
+    html = to_html(report, watermark, show_verdict)
+    return HTML(string=html, url_fetcher=_no_fetch).write_pdf()

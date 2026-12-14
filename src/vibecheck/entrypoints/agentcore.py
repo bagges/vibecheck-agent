@@ -45,6 +45,7 @@ def invoke(payload: dict) -> dict:
         return {"error": str(exc)}
     result = {
         "verdict": report.verdict.value,
+        "score": report.score.model_dump() if report.score else None,
         "markdown": to_markdown(report),
         "html": to_html(report),
         "report": report.model_dump(mode="json"),
