@@ -17,8 +17,19 @@ def _from_findings(findings: list[Finding], what: str, fail_at: set[Severity]) -
 
 @register("secrets")
 def secrets(ctx: Context) -> Outcome:
-    return _from_findings(tools.gitleaks(ctx.repo_path), "secrets in code or history",
-                          {Severity.CRITICAL})  # fmt: skip
+    findings = tools.gitleaks(ctx.repo_path)
+    confirmed = [f for f in findings if f.severity == Severity.CRITICAL]
+    if confirmed:
+        ordered = confirmed + [f for f in findings if f.severity != Severity.CRITICAL]
+        return Outcome(Status.FAIL, f"{len(confirmed)} secrets in code or history", ordered[:50])
+    if findings:
+        return Outcome(
+            Status.NEEDS_REVIEW,
+            f"{len(findings)} possible secret(s), all in test, example or template files or "
+            "from a low-confidence rule",
+            findings[:50],
+        )
+    return Outcome(Status.PASS, "no secrets in code or history")
 
 
 @register("vulnerable_dependencies")

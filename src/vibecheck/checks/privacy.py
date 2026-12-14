@@ -12,9 +12,17 @@ TEXT_SUFFIXES = {
     ".json", ".toml", ".html", ".xml", ".gradle", ".properties", ".prisma", ".graphql",
 }  # fmt: skip
 
+# Tracker domains and calls, not bare words: "amplitude" is also a word in translations.
 TRACKERS = re.compile(
-    r"googletagmanager|google-analytics|gtag\(|segment\.com|mixpanel|amplitude|hotjar|"
-    r"fullstory|connect\.facebook\.net|fbq\(|clarity\.ms|posthog",
+    r"googletagmanager\.com|google-analytics\.com|\bgtag\(|segment\.(?:com|io)|"
+    r"mixpanel\.(?:com|init|track)|amplitude\.(?:com|getInstance|init)|hotjar\.com|"
+    r"fullstory\.com|connect\.facebook\.net|\bfbq\(|clarity\.ms|posthog\.(?:com|init|capture)",
+    re.IGNORECASE,
+)
+# Translations, tests and fixtures name fields and trackers without processing any data.
+NOISE_PATH = re.compile(
+    r"(^|/)(i18n|locales?|translations?|lang|tests?|__tests__|testdata|fixtures?|mocks?|"
+    r"__mocks__|specs?|e2e|docs?)(/|$)|(_test|\.test|\.spec)\.",
     re.IGNORECASE,
 )
 PII_FIELDS = re.compile(
@@ -39,7 +47,7 @@ def data_classification_declared(ctx: Context) -> Outcome:
         )
     hint = Finding(
         title="Declare the data classification", severity=Severity.LOW,
-        detail=manifest_hint(classification="personal"),
+        detail=manifest_hint(classification="personal"), rule_id="hint",
     )  # fmt: skip
     return Outcome(
         Status.FAIL,
@@ -55,7 +63,9 @@ def _indicators(ctx: Context) -> list[Finding]:
     for path in ctx.files(max_bytes=300_000):
         if path.suffix not in TEXT_SUFFIXES:
             continue
-        rel = str(path.relative_to(ctx.repo_path))
+        rel = path.relative_to(ctx.repo_path).as_posix()
+        if NOISE_PATH.search(rel):
+            continue
         text = ctx.read(path, limit=300_000)
         for kind, pattern in (("third-party tracker", TRACKERS), ("PII field", PII_FIELDS)):
             match = pattern.search(text)

@@ -76,14 +76,25 @@ class FrameworkCoverage(BaseModel):
 
 
 class Score(BaseModel):
-    """Severity-weighted share of passed checks. Shown instead of a pass/fail verdict."""
+    """Severity-weighted share of earned points. Shown instead of a pass/fail verdict.
+
+    Serious failures lower the score by their weight but never cap it. They are reported
+    separately, so a repo can be 80% and still carry a critical finding."""
 
     percent: int  # 0-100, what users see
-    raw_percent: int  # before the cap
-    capped: bool = False  # a critical or high check failed, so `percent` is held at SCORE_CAP
-    blocker: bool = False  # a critical or high check failed
+    critical_failures: int = 0  # failed checks of severity critical
+    high_failures: int = 0  # failed checks of severity high
     incomplete: bool = False  # a check errored, so the score may be too high or too low
     evaluated: int = 0  # number of checks that count
+
+    @property
+    def critical(self) -> bool:
+        return self.critical_failures > 0
+
+    @property
+    def blocker(self) -> bool:
+        """A critical or high check failed: show a warning next to the score."""
+        return self.critical_failures + self.high_failures > 0
 
 
 class ModelInfo(BaseModel):
@@ -121,34 +132,44 @@ def compute_verdict(results: list[CheckResult]) -> Verdict:
     return Verdict.APPROVED
 
 
-# A passed check earns its weight, "needs review" half of it, a failed check nothing. Checks
+# A passed check earns its severity weight and "needs review" half of it. A failed check earns
+# partial credit by how many findings it has (one finding is not the same as a hundred). Checks
 # that did not apply or did not run (n/a, disabled, skipped, waived) and errors do not count.
 SEVERITY_WEIGHT = {
     Severity.CRITICAL: 10, Severity.HIGH: 5, Severity.MEDIUM: 2, Severity.LOW: 1, Severity.INFO: 0,
 }  # fmt: skip
-SCORE_CAP = 50  # a critical or high failure never scores above this, however much else passes
+
+
+def check_credit(result: CheckResult) -> float:
+    """Share of a check's weight that it earns, from 0 to 1."""
+    if result.status == Status.PASS:
+        return 1.0
+    if result.status == Status.NEEDS_REVIEW:
+        return 0.5
+    # Hints ("add a manifest") are advice, not findings of a problem.
+    found = sum(1 for f in result.findings if f.rule_id != "hint")
+    return 0.5 if found == 1 else 0.25 if 2 <= found <= 5 else 0.0
 
 
 def compute_score(results: list[CheckResult]) -> Score | None:
-    earned = total = evaluated = 0.0
+    earned = total = 0.0
+    evaluated = 0
     for r in results:
         weight = SEVERITY_WEIGHT[r.severity]
         if r.status not in (Status.PASS, Status.FAIL, Status.NEEDS_REVIEW) or not weight:
             continue
         evaluated += 1
         total += weight
-        earned += weight if r.status == Status.PASS else weight / 2 if r.status == Status.NEEDS_REVIEW else 0
+        earned += weight * check_credit(r)
     if not total:
         return None
-    raw = int(100 * earned / total + 0.5)
-    blocker = any(
-        r.status == Status.FAIL and r.severity in (Severity.CRITICAL, Severity.HIGH)
-        for r in results
-    )
-    percent = min(raw, SCORE_CAP) if blocker else raw
+    failed = [r for r in results if r.status == Status.FAIL]
     return Score(
-        percent=percent, raw_percent=raw, capped=percent < raw, blocker=blocker,
-        incomplete=any(r.status == Status.ERROR for r in results), evaluated=int(evaluated),
+        percent=int(100 * earned / total + 0.5),
+        critical_failures=sum(1 for r in failed if r.severity == Severity.CRITICAL),
+        high_failures=sum(1 for r in failed if r.severity == Severity.HIGH),
+        incomplete=any(r.status == Status.ERROR for r in results),
+        evaluated=evaluated,
     )
 
 

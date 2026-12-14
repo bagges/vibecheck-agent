@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -25,16 +26,34 @@ def gitleaks(repo: Path) -> list[Finding]:
              "--report-path", str(report), "--redact", "--no-banner", "--exit-code", "0"],
         )  # fmt: skip
         data = json.loads(report.read_text() or "[]") if report.exists() else []
-    return [
-        Finding(
-            title=f"Secret detected: {item.get('Description', item.get('RuleID'))}",
-            severity=Severity.CRITICAL,
-            location=f"{item.get('File')}:{item.get('StartLine')}",
-            detail=f"commit {str(item.get('Commit', ''))[:10] or 'working tree'}",
-            rule_id=item.get("RuleID"),
-        )
-        for item in data
-    ]
+    return [_secret_finding(item) for item in data]
+
+
+# Test data, fixtures and templates hold example tokens, and "generic-api-key" is a guess based
+# on entropy. Neither is a confirmed leak, so they are reported but not as critical.
+EXAMPLE_PATH = re.compile(
+    r"(^|/)(tests?|__tests__|testdata|fixtures?|examples?|samples?|mocks?|__mocks__|specs?|e2e|"
+    r"docs?|stories)(/|$)|(_test|\.test|\.spec|\.stories)\.|\.(example|sample|tmpl|template)(\.|$)",
+    re.IGNORECASE,
+)
+LOW_CONFIDENCE_RULES = {"generic-api-key"}
+
+
+def _secret_finding(item: dict) -> Finding:
+    rule, path = str(item.get("RuleID") or ""), str(item.get("File") or "")
+    why = (
+        "low-confidence rule" if rule in LOW_CONFIDENCE_RULES
+        else "test, example or template file" if EXAMPLE_PATH.search(path.replace("\\", "/"))
+        else None
+    )  # fmt: skip
+    commit = str(item.get("Commit", ""))[:10] or "working tree"
+    return Finding(
+        title=f"Secret detected: {item.get('Description', rule)}",
+        severity=Severity.MEDIUM if why else Severity.CRITICAL,
+        location=f"{path}:{item.get('StartLine')}",
+        detail=f"commit {commit}" + (f" ({why}, needs review)" if why else ""),
+        rule_id=rule or None,
+    )
 
 
 def trivy_vulns(repo: Path) -> list[Finding]:
