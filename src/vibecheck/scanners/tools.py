@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 from pathlib import Path
 
 from vibecheck.core.models import Finding, Severity
+from vibecheck.core.paths import is_sample
 from vibecheck.scanners.base import run_scanner
 
 _TRIVY_SEV = {
@@ -31,19 +31,16 @@ def gitleaks(repo: Path) -> list[Finding]:
 
 # Test data, fixtures and templates hold example tokens, and "generic-api-key" is a guess based
 # on entropy. Neither is a confirmed leak, so they are reported but not as critical.
-EXAMPLE_PATH = re.compile(
-    r"(^|/)(tests?|__tests__|testdata|fixtures?|examples?|samples?|mocks?|__mocks__|specs?|e2e|"
-    r"docs?|stories)(/|$)|(_test|\.test|\.spec|\.stories)\.|\.(example|sample|tmpl|template)(\.|$)",
-    re.IGNORECASE,
-)
-LOW_CONFIDENCE_RULES = {"generic-api-key"}
+# Rules that fire on documentation and API examples (`curl -H "Authorization: ..."`) as often
+# as on real leaks.
+LOW_CONFIDENCE_RULES = {"generic-api-key", "curl-auth-header", "curl-auth-user"}
 
 
 def _secret_finding(item: dict) -> Finding:
     rule, path = str(item.get("RuleID") or ""), str(item.get("File") or "")
     why = (
         "low-confidence rule" if rule in LOW_CONFIDENCE_RULES
-        else "test, example or template file" if EXAMPLE_PATH.search(path.replace("\\", "/"))
+        else "test, example, docs or sample-config file" if is_sample(path)
         else None
     )  # fmt: skip
     commit = str(item.get("Commit", ""))[:10] or "working tree"
@@ -130,6 +127,13 @@ def trivy_licenses(repo: Path) -> tuple[list[Finding], list[Finding], int]:
     return list(forbidden.values()), list(restricted.values()), total
 
 
+def _relative(repo: Path, path: str | None) -> str:
+    try:
+        return Path(path or "").resolve().relative_to(repo.resolve()).as_posix()
+    except ValueError:
+        return (path or "").replace("\\", "/")
+
+
 def semgrep(repo: Path, config: str = "p/default") -> list[Finding]:
     out = run_scanner(
         "semgrep",
@@ -144,7 +148,7 @@ def semgrep(repo: Path, config: str = "p/default") -> list[Finding]:
             Finding(
                 title=item.get("check_id", "semgrep finding").rsplit(".", 1)[-1],
                 severity=sev.get(extra.get("severity", ""), Severity.MEDIUM),
-                location=f"{item.get('path')}:{item.get('start', {}).get('line')}",
+                location=f"{_relative(repo, item.get('path'))}:{item.get('start', {}).get('line')}",
                 detail=extra.get("message"),
                 rule_id=item.get("check_id"),
             )

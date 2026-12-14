@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import time
 
-from vibecheck.checks.derive import find_owner, manifest_hint
+from vibecheck.checks.derive import BOTS, find_owner, manifest_hint
 from vibecheck.core.context import Context, Outcome
 from vibecheck.core.engine import register
 from vibecheck.core.models import Finding, Severity, Status
@@ -64,10 +64,12 @@ def recent_activity(ctx: Context) -> Outcome:
 
 @register("contributors")
 def contributors(ctx: Context) -> Outcome:
-    out = ctx.git("shortlog", "-sne", "HEAD")
+    # `git log`, not `git shortlog`: shortlog reads stdin instead of the history when stdin is
+    # not a terminal, which made every repository look like a one-person project on AWS Lambda.
+    out = ctx.git("log", "--format=%aN <%aE>")
     if out is None:
         return Outcome(Status.SKIPPED, "no git history available")
-    humans = [ln for ln in out.splitlines() if ln.strip() and "[bot]" not in ln]
+    humans = sorted({ln for ln in out.splitlines() if ln.strip() and not BOTS.search(ln)})
     if len(humans) < 2:
         return Outcome(
             Status.NEEDS_REVIEW,

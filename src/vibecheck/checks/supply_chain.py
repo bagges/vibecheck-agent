@@ -15,6 +15,7 @@ from pathlib import Path
 from vibecheck.core.context import Context, Outcome
 from vibecheck.core.engine import register
 from vibecheck.core.models import Finding, Severity, Status
+from vibecheck.core.paths import is_non_production
 from vibecheck.netsafe import open_https
 
 MAX_LOOKUPS = 150
@@ -223,16 +224,28 @@ def sensitive_files(ctx: Context) -> Outcome:
         if name.endswith(SAFE_SUFFIXES):
             continue
         if any(fnmatch.fnmatch(name, pat) for pat in SENSITIVE_PATTERNS):
+            rel = path.relative_to(ctx.repo_path).as_posix()
+            test_data = is_non_production(rel)
             findings.append(
                 Finding(
                     title=f"Sensitive file committed: {name}",
-                    severity=Severity.HIGH,
-                    location=str(path.relative_to(ctx.repo_path)),
+                    severity=Severity.LOW if test_data else Severity.HIGH,
+                    location=rel,
+                    detail="test or example data, check it holds no real secret" if test_data
+                    else None,
                 )
             )
+    real = [f for f in findings if f.severity == Severity.HIGH]
+    if real:
+        ordered = real + [f for f in findings if f.severity != Severity.HIGH]
+        return Outcome(Status.FAIL, f"{len(real)} sensitive file(s) in the repository",
+                       ordered[:50])  # fmt: skip
     if findings:
-        return Outcome(Status.FAIL, f"{len(findings)} sensitive file(s) in the repository",
-                       findings[:50])  # fmt: skip
+        return Outcome(
+            Status.NEEDS_REVIEW,
+            f"{len(findings)} key or env file(s), all in test, fixture or example folders",
+            findings[:50],
+        )
     return Outcome(Status.PASS, "no env, key or credential files committed")
 
 

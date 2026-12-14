@@ -7,11 +7,12 @@ from datetime import date
 
 from vibecheck.core.config import EffectiveConfig, not_applicable
 from vibecheck.core.context import Context, Outcome
-from vibecheck.core.models import CheckResult, Status
+from vibecheck.core.models import CheckResult, Severity, Status
 from vibecheck.core.policy import CheckDef
 from vibecheck.scanners.base import ScannerUnavailable
 
 CheckFn = Callable[[Context], Outcome]
+_RANK = {Severity.INFO: 0, Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 REGISTRY: dict[str, CheckFn] = {}
 
 
@@ -67,6 +68,8 @@ def run_checks(
             continue
         try:
             outcome = impl(ctx)
+            if outcome.severity and _RANK[outcome.severity] > _RANK[base["severity"]]:
+                base = {**base, "severity": outcome.severity}
             results.append(
                 CheckResult(
                     status=outcome.status,

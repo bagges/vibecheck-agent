@@ -10,7 +10,7 @@ from typing import Protocol
 from pydantic import BaseModel
 
 from vibecheck.core.config import DuplicationConfig, Manifest
-from vibecheck.core.models import Finding, Status
+from vibecheck.core.models import Finding, Severity, Status
 
 SKIP_DIRS = {
     ".git", "node_modules", "vendor", "target", "dist", "build", ".venv", "venv",
@@ -40,6 +40,7 @@ class GitHubInfo:
     branch_protected: bool | None = None
     archived: bool | None = None
     visibility: str | None = None
+    org_security_policy: str | None = None  # SECURITY.md in the owner's `.github` repository
     owner_type: str | None = None  # 'User' or 'Organization'
 
 
@@ -48,6 +49,9 @@ class Outcome:
     status: Status
     summary: str
     findings: list[Finding] = field(default_factory=list)
+    # Raise the check's severity for this result (never lowers it), e.g. when the evidence is
+    # much worse than the check usually means.
+    severity: Severity | None = None
 
 
 @dataclass
@@ -105,6 +109,7 @@ class Context:
             proc = subprocess.run(
                 ["git", "-C", str(self.repo_path), *args],
                 capture_output=True, text=True, timeout=60, check=False, env=_git_env(),
+                stdin=subprocess.DEVNULL,  # some commands read stdin when it is not a terminal
             )  # fmt: skip
         except (OSError, subprocess.TimeoutExpired):
             return None

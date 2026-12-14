@@ -126,6 +126,13 @@ def fetch_info(slug: str) -> GitHubInfo | None:
     if not repo:
         return None
     branch = get(f"repos/{slug}/branches/{repo['default_branch']}")
+    # GitHub shows an organisation's default SECURITY.md (in its `.github` repo) on every repo.
+    owner = slug.split("/", 1)[0]
+    org_policy = next(
+        (f"{owner}/.github/{p}" for p in ("SECURITY.md", ".github/SECURITY.md")
+         if get(f"repos/{owner}/.github/contents/{p}")),
+        None,
+    )
     return GitHubInfo(
         slug=slug,
         default_branch=repo.get("default_branch"),
@@ -133,6 +140,7 @@ def fetch_info(slug: str) -> GitHubInfo | None:
         visibility=repo.get("visibility"),
         owner_type=(repo.get("owner") or {}).get("type"),
         branch_protected=branch.get("protected") if branch else None,
+        org_security_policy=org_policy,
     )
 
 
