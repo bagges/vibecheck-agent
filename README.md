@@ -101,7 +101,10 @@ and static-analysis findings (SEC-003). Low-confidence secret rules (`generic-ap
 "runs as root" (DS-0002) and "apt-get without --no-install-recommends" (DS-0029) are hardening
 advice (medium), not high misconfigurations. Five or more high-severity static-analysis findings
 in application code make SEC-003 a critical failure: dozens of injection findings are not the same
-as one weak hash.
+as one weak hash. Only injection-class findings count for that (SQL, command, code and template
+injection, path traversal, XXE, unsafe deserialisation, by the CWE semgrep reports). Semgrep rules
+outside its `security` category (correctness, portability, best practice) are listed at low
+severity.
 
 **Organisation defaults count.** A `SECURITY.md` in the owner's `.github` repository (GitHub's
 organisation-wide default) passes DOC-003. Contributors (MNT-004) are counted from `git log`, bots

@@ -72,19 +72,35 @@ def _owned_elsewhere(f: Finding) -> bool:
     )  # fmt: skip
 
 
-SAST_ESCALATE_AT = 5  # high-severity findings in application code that make SEC-003 critical
+# Injection-class weaknesses: an attacker controls what runs, what is read or which query is
+# sent. Many of them make SEC-003 critical. Other high findings (cleartext websockets, open
+# redirects, weak hashes) still fail the check, but at its normal severity.
+INJECTION_CWES = {
+    "CWE-22", "CWE-23", "CWE-36",  # path traversal
+    "CWE-77", "CWE-78",  # command injection
+    "CWE-89", "CWE-564", "CWE-943",  # SQL and NoSQL injection
+    "CWE-90", "CWE-643", "CWE-652",  # LDAP, XPath and XQuery injection
+    "CWE-94", "CWE-95", "CWE-917", "CWE-1336",  # code, expression and template injection
+    "CWE-502",  # unsafe deserialisation
+    "CWE-611", "CWE-776",  # XML external entities
+}
+SAST_ESCALATE_AT = 5  # injection-class findings in application code that make SEC-003 critical
 
 
 @register("sast")
 def sast(ctx: Context) -> Outcome:
     findings = _outside_app([f for f in tools.semgrep(ctx.repo_path) if not _owned_elsewhere(f)])
     outcome = _from_findings(findings, "static analysis findings", {Severity.HIGH, Severity.CRITICAL})
-    serious = [f for f in findings if f.severity in (Severity.HIGH, Severity.CRITICAL)]
-    if len(serious) >= SAST_ESCALATE_AT:
-        # Dozens of injection findings are not the same failure as one weak hash.
+    injection = [
+        f for f in findings
+        if f.severity in (Severity.HIGH, Severity.CRITICAL) and INJECTION_CWES & set(f.cwe)
+    ]  # fmt: skip
+    if len(injection) >= SAST_ESCALATE_AT:
+        # Dozens of SQL or command injections are not the same failure as one weak hash.
         outcome.severity = Severity.CRITICAL
         outcome.summary += (
-            f"; {len(serious)} high-severity findings in application code count as critical"
+            f"; {len(injection)} injection-type findings (SQL, command, code, path traversal, "
+            "XXE, deserialisation) in application code count as critical"
         )
     return outcome
 

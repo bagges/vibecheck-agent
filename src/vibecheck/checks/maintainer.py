@@ -64,8 +64,7 @@ def recent_activity(ctx: Context) -> Outcome:
 
 @register("contributors")
 def contributors(ctx: Context) -> Outcome:
-    # `git log`, not `git shortlog`: shortlog reads stdin instead of the history when stdin is
-    # not a terminal, which made every repository look like a one-person project on AWS Lambda.
+    # Unique authors in the cloned history (up to the clone depth), bots excluded.
     out = ctx.git("log", "--format=%aN <%aE>")
     if out is None:
         return Outcome(Status.SKIPPED, "no git history available")
