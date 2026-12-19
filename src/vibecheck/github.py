@@ -146,17 +146,30 @@ def fetch_info(slug: str) -> GitHubInfo | None:
 
 def read_default_branch_file(repo: Path, default_branch: str | None, name: str) -> str | None:
     """Read `name` from the default branch, so a scanned PR/branch cannot waive its own findings."""
-    if not default_branch or not REF.match(default_branch):
+    if not default_branch or not REF.match(default_branch) or default_branch.startswith("-"):
         return None
-    fetch = subprocess.run(
-        ["git", *_SAFE_GIT, *_auth_args(token()), "-C", str(repo), "fetch", "--depth", "1",
-         "origin", default_branch],
-        capture_output=True, text=True, check=False, timeout=120, env=git_env(),
+    remote = subprocess.run(
+        ["git", "-C", str(repo), "remote", "get-url", "origin"],
+        capture_output=True, text=True, check=False, timeout=30, env=git_env(),
     )  # fmt: skip
-    if fetch.returncode != 0:
+    url = remote.stdout.strip()
+    if remote.returncode != 0 or not url or url.startswith("-"):
         return None
-    show = subprocess.run(
-        ["git", "-C", str(repo), "show", f"FETCH_HEAD:{name}"],
-        capture_output=True, text=True, check=False, timeout=60, env=git_env(),
-    )  # fmt: skip
-    return show.stdout if show.returncode == 0 else None
+    # Fetch into a separate, throw-away repository. `fetch --depth 1` into the scanned clone moves
+    # its shallow boundary to the fetched tip, which is usually the scanned commit itself: the
+    # history then shrinks to one commit and gitleaks, contributors and activity see only that.
+    with tempfile.TemporaryDirectory(prefix="vibecheck-cfg-") as tmp:
+        def git(*args: str, auth: bool = False, timeout: int = 60) -> subprocess.CompletedProcess[str]:
+            extra = _auth_args(token()) if auth else []
+            return subprocess.run(
+                ["git", *_SAFE_GIT, *extra, "--git-dir", tmp, *args],
+                capture_output=True, text=True, check=False, timeout=timeout, env=git_env(),
+            )  # fmt: skip
+
+        if git("init", "-q", "--bare", tmp).returncode != 0:
+            return None
+        fetch = git("fetch", "-q", "--depth", "1", url, default_branch, auth=True, timeout=120)
+        if fetch.returncode != 0:
+            return None
+        show = git("show", f"FETCH_HEAD:{name}")
+        return show.stdout if show.returncode == 0 else None

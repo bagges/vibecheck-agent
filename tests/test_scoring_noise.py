@@ -70,8 +70,9 @@ def sast(monkeypatch, findings):
     return security.sast(Context(repo_path=__import__("pathlib").Path("."), manifest=Manifest()))
 
 
-def f(title, sev=Severity.HIGH, where="src/app.py:3", rule=None):
-    return Finding(title=title, severity=sev, location=where, rule_id=rule or f"x.{title}")
+def f(title, sev=Severity.HIGH, where="src/app.py:3", rule=None, cwe=()):
+    return Finding(title=title, severity=sev, location=where, rule_id=rule or f"x.{title}",
+                   cwe=list(cwe))  # fmt: skip
 
 
 def test_sast_drops_rules_that_other_checks_own(monkeypatch):
@@ -91,16 +92,30 @@ def test_sast_findings_in_tests_and_examples_do_not_fail(monkeypatch):
     assert out.status == Status.NEEDS_REVIEW and out.findings[0].severity == Severity.LOW
 
 
-def test_many_high_findings_in_application_code_escalate_to_critical(monkeypatch):
-    four = sast(monkeypatch, [f(f"tainted-sql-{i}") for i in range(4)])
+def test_many_injection_findings_in_application_code_escalate_to_critical(monkeypatch):
+    four = sast(monkeypatch, [f(f"tainted-sql-{i}", cwe=["CWE-89"]) for i in range(4)])
     assert four.status == Status.FAIL and four.severity is None
-    five = sast(monkeypatch, [f(f"tainted-sql-{i}") for i in range(5)])
+    five = sast(monkeypatch, [f(f"tainted-sql-{i}", cwe=["CWE-89"]) for i in range(5)])
     assert five.status == Status.FAIL and five.severity == Severity.CRITICAL
-    assert "count as critical" in five.summary
+    assert "5 injection-type findings" in five.summary
+
+
+def test_many_other_high_findings_fail_but_do_not_escalate(monkeypatch):
+    # evcc: ws:// to local chargers; changedetection.io: open redirects
+    other = [f(f"detect-insecure-websocket-{i}", cwe=["CWE-319"]) for i in range(30)]
+    other += [f(f"open-redirect-{i}", cwe=["CWE-601"]) for i in range(10)]
+    out = sast(monkeypatch, other)
+    assert out.status == Status.FAIL and out.severity is None
+
+
+def test_injection_findings_in_tests_do_not_escalate(monkeypatch):
+    out = sast(monkeypatch, [f(f"sql-{i}", cwe=["CWE-89"], where=f"tests/t{i}.py:1") for i in range(9)])
+    assert out.status == Status.NEEDS_REVIEW and out.severity is None
 
 
 def test_escalation_raises_the_reported_severity(monkeypatch, tmp_path):
-    monkeypatch.setattr(tools, "semgrep", lambda _repo: [f(f"exec-{i}") for i in range(6)])
+    monkeypatch.setattr(tools, "semgrep",
+                        lambda _repo: [f(f"exec-{i}", cwe=["CWE-78"]) for i in range(6)])  # fmt: skip
     r = run(tmp_path)["SEC-003"]
     assert r.status == Status.FAIL and r.severity == Severity.CRITICAL
 
@@ -188,3 +203,48 @@ def test_passport_library_is_no_pii_and_one_indicator_needs_review(tmp_path):
     assert r.status == Status.NEEDS_REVIEW
     two = {"src/models.py": "date_of_birth = 1\npassport_number = 2\n", "src/p.py": "ssn = 3\n"}
     assert run(tmp_path / "c", two)["PRV-001"].status == Status.FAIL
+
+
+def test_semgrep_reads_cwe_and_lowers_non_security_rules(monkeypatch, tmp_path):
+    def result(rule, category, cwe, severity="ERROR"):
+        return {"check_id": f"python.lang.{rule}", "path": str(tmp_path / "src" / "a.py"),
+                "start": {"line": 3}, "extra": {"severity": severity, "message": "m",
+                "metadata": {"category": category, "cwe": cwe}}}  # fmt: skip
+
+    payload = {"results": [
+        result("tainted-sql-string", "security",
+               ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]),
+        result("python37-compatibility-importlib2", "compatibility", []),
+        result("missing-unlock-before-return", "correctness", "CWE-667: Improper Locking"),
+    ]}  # fmt: skip
+    monkeypatch.setattr(tools, "run_scanner", lambda *a, **k: json.dumps(payload))
+    sql, compat, lock = tools.semgrep(tmp_path)
+    assert sql.severity == Severity.HIGH and sql.cwe == ["CWE-89"]
+    assert sql.location == "src/a.py:3"
+    assert compat.severity == Severity.LOW and compat.cwe == []
+    assert lock.severity == Severity.LOW and lock.cwe == ["CWE-667"]
+
+
+def test_reading_vibecheck_yaml_keeps_the_scanned_history(monkeypatch, tmp_path):
+    origin, work = tmp_path / "origin", tmp_path / "work"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    for i in range(4):
+        (origin / ".vibecheck.yaml").write_text(f"manifest: {{owner: team-{i}}}\n")
+        git(origin, "add", ".")
+        git(origin, "-c", "user.name=A", "-c", "user.email=a@x.io", "commit", "-q", "-m", f"c{i}")
+    subprocess.run(["git", "clone", "-q", "--depth", "3", origin.as_uri(), str(work)], check=True,
+                   capture_output=True)  # fmt: skip
+
+    def commits():
+        out = subprocess.run(["git", "-C", str(work), "rev-list", "--count", "HEAD"],
+                             capture_output=True, text=True, check=True)  # fmt: skip
+        return int(out.stdout)
+
+    assert commits() == 3
+    monkeypatch.setattr(github, "_SAFE_GIT", [])  # production forbids file:// remotes
+    assert github.read_default_branch_file(work, "main", ".vibecheck.yaml") == (
+        "manifest: {owner: team-3}\n")
+    assert commits() == 3  # before the fix this was 1
+    assert github.read_default_branch_file(work, "-evil", ".vibecheck.yaml") is None
+    assert github.read_default_branch_file(work, "main", "missing.yaml") is None

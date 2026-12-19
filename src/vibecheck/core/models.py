@@ -40,6 +40,7 @@ class Finding(BaseModel):
     location: str | None = None
     detail: str | None = None
     rule_id: str | None = None
+    cwe: list[str] = Field(default_factory=list)  # e.g. ["CWE-89"], when the scanner reports it
 
 
 class CheckResult(BaseModel):

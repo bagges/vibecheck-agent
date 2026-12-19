@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -127,6 +128,17 @@ def trivy_licenses(repo: Path) -> tuple[list[Finding], list[Finding], int]:
     return list(forbidden.values()), list(restricted.values()), total
 
 
+def _cwe_ids(value: object) -> list[str]:
+    """["CWE-89: Improper Neutralization ..."] or "CWE-89: ..." -> ["CWE-89"]."""
+    items = value if isinstance(value, list) else [value] if value else []
+    out = []
+    for item in items:
+        m = re.match(r"\s*(CWE-\d+)", str(item), re.IGNORECASE)
+        if m and m.group(1).upper() not in out:
+            out.append(m.group(1).upper())
+    return out
+
+
 def _relative(repo: Path, path: str | None) -> str:
     try:
         return Path(path or "").resolve().relative_to(repo.resolve()).as_posix()
@@ -144,10 +156,18 @@ def semgrep(repo: Path, config: str = "p/default") -> list[Finding]:
     findings: list[Finding] = []
     for item in json.loads(out or "{}").get("results", []):
         extra = item.get("extra", {})
+        meta = extra.get("metadata") or {}
+        severity = sev.get(extra.get("severity", ""), Severity.MEDIUM)
+        category = str(meta.get("category") or "security").lower()
+        if category != "security":
+            # p/default also ships correctness, portability and best-practice rules ("needs
+            # Python 3.7", "missing mutex unlock"). Real code issues, but not security findings.
+            severity = Severity.LOW
         findings.append(
             Finding(
                 title=item.get("check_id", "semgrep finding").rsplit(".", 1)[-1],
-                severity=sev.get(extra.get("severity", ""), Severity.MEDIUM),
+                severity=severity,
+                cwe=_cwe_ids(meta.get("cwe")),
                 location=f"{_relative(repo, item.get('path'))}:{item.get('start', {}).get('line')}",
                 detail=extra.get("message"),
                 rule_id=item.get("check_id"),
