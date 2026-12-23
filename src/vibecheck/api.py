@@ -66,12 +66,17 @@ def scan_github(
     max_clone_mb: int | None = None,
     time_budget_seconds: float | None = None,
     use_llm: bool | None = None,
+    github_token: str | None = None,
+    private: bool = False,
 ) -> Report:
     """Clone `repo` at the exact `commit` and run every check. Report-only.
 
     `config_path` is the org config (default: env VIBECHECK_CONFIG). `time_budget_seconds`
     caps the total scanner time. Raises RepoTooLarge, ValueError (bad input) or RuntimeError
     (clone failed).
+
+    `github_token` reads a private repository (explicit, never taken from the environment's
+    scope); `private=True` also keeps the code out of external searches (GitHub/CNCF).
     """
     from vibecheck.core.config import load_org_config
     from vibecheck.scanners.base import set_deadline
@@ -85,6 +90,7 @@ def scan_github(
     opts = ScanOptions(
         org=load_org_config(_config_path(config_path)), ref=commit, use_llm=use_llm,
         clone_depth=clone_depth, max_clone_mb=max_clone_mb,
+        github_token=github_token, private=private,
     )  # fmt: skip
     set_deadline(time_budget_seconds)
     try:
