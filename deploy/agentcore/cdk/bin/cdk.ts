@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { App, DefaultStackSynthesizer } from 'aws-cdk-lib';
+import { App, DefaultStackSynthesizer, Tags } from 'aws-cdk-lib';
 import { readAgentCoreProject, resolveTargetStacks, transformAgentCoreJson } from '@aws/agentcore-cdk';
 import { AgentCoreStack } from '../lib/cdk-stack';
 
@@ -16,7 +16,7 @@ try {
     targets: project.targets,
     deployedState: project.deployedState,
   })) {
-    new AgentCoreStack(app, stack.stackName, {
+    const agentStack = new AgentCoreStack(app, stack.stackName, {
       env: stack.env,
       tags: stack.tags,
       description: stack.description,
@@ -27,6 +27,9 @@ try {
         target: stack.target,
       }),
     });
+    // Every resource that supports tags: what it belongs to and where its code lives.
+    Tags.of(agentStack).add('Project', 'vibecheck');
+    Tags.of(agentStack).add('Repository', 'https://github.com/bagges/vibecheck-agent');
   }
   app.synth();
 } catch (error) {
