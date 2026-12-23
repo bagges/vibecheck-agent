@@ -32,6 +32,10 @@ def parse_slug(target: str) -> str | None:
     return None
 
 
+def _env_token() -> str | None:
+    return token()
+
+
 def token() -> str | None:
     if t := os.environ.get("GITHUB_TOKEN"):
         return t
@@ -79,14 +83,19 @@ def _size_mb(path: Path) -> float:
 
 
 @contextmanager
-def clone(slug: str, ref: str | None = None, depth: int = 500, max_mb: int | None = None):
-    """Shallow-clone into a temp dir that is removed afterwards. Token never goes in the URL."""
+def clone(slug: str, ref: str | None = None, depth: int = 500, max_mb: int | None = None,
+          token: str | None = None):
+    """Shallow-clone into a temp dir that is removed afterwards. Token never goes in the URL.
+
+    `token` is an explicit access token (private repositories); default: the environment's.
+    It is passed to git as a one-off `-c` option, so it is not written to the clone's config.
+    """
     if ref and not REF.match(ref):
         raise ValueError(f"invalid ref: {ref!r}")
     with tempfile.TemporaryDirectory(prefix="vibecheck-") as tmp:
         dest = Path(tmp) / "repo"
         url = f"https://github.com/{slug}.git"
-        auth = _auth_args(token())
+        auth = _auth_args(token or _env_token())
         if ref and SHA.match(ref):  # an exact commit cannot be passed to `clone --branch`
             _git(["init", "-q", str(dest)], "init")
             _git(["-C", str(dest), "remote", "add", "origin", url], "remote")
@@ -106,7 +115,7 @@ def clone(slug: str, ref: str | None = None, depth: int = 500, max_mb: int | Non
 class RepoTooLarge(RuntimeError):
     pass
 
-def fetch_info(slug: str) -> GitHubInfo | None:
+def fetch_info(slug: str, token: str | None = None) -> GitHubInfo | None:
     """Repo metadata via the GitHub REST API. Returns None if it cannot be read."""
 
     def get(path: str) -> dict | None:
@@ -114,7 +123,7 @@ def fetch_info(slug: str) -> GitHubInfo | None:
             f"https://api.github.com/{path}",
             headers={"Accept": "application/vnd.github+json", "User-Agent": "vibecheck"},
         )
-        if tok := token():
+        if tok := token or _env_token():
             req.add_header("Authorization", f"Bearer {tok}")
         try:
             with open_https(req, 20) as resp:
@@ -144,7 +153,9 @@ def fetch_info(slug: str) -> GitHubInfo | None:
     )
 
 
-def read_default_branch_file(repo: Path, default_branch: str | None, name: str) -> str | None:
+def read_default_branch_file(
+    repo: Path, default_branch: str | None, name: str, token: str | None = None
+) -> str | None:
     """Read `name` from the default branch, so a scanned PR/branch cannot waive its own findings."""
     if not default_branch or not REF.match(default_branch) or default_branch.startswith("-"):
         return None
@@ -160,7 +171,7 @@ def read_default_branch_file(repo: Path, default_branch: str | None, name: str) 
     # history then shrinks to one commit and gitleaks, contributors and activity see only that.
     with tempfile.TemporaryDirectory(prefix="vibecheck-cfg-") as tmp:
         def git(*args: str, auth: bool = False, timeout: int = 60) -> subprocess.CompletedProcess[str]:
-            extra = _auth_args(token()) if auth else []
+            extra = _auth_args(token or _env_token()) if auth else []
             return subprocess.run(
                 ["git", *_SAFE_GIT, *extra, "--git-dir", tmp, *args],
                 capture_output=True, text=True, check=False, timeout=timeout, env=git_env(),

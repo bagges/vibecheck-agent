@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from vibecheck import api
@@ -38,3 +40,46 @@ def test_llm_model_id(tmp_path):
     assert api.llm_model_id(cfg) == "eu.m"
     cfg.write_text("llm_enabled: false\n")
     assert api.llm_model_id(cfg) is None
+
+def test_explicit_token_reaches_git_only_as_a_one_off_option(monkeypatch):
+    import base64
+
+    from vibecheck import github
+
+    seen = []
+
+    def fake_git(cmd, what):
+        seen.append(cmd)
+        if "init" in cmd or "checkout" in cmd:
+            return
+        Path(cmd[cmd.index("-C") + 1]).mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setenv("GITHUB_TOKEN", "service-token")
+    monkeypatch.setattr(github, "_git", fake_git)
+    sha = "a" * 40
+    with github.clone("octo/private", sha, token="user-token"):
+        pass
+    fetch = next(c for c in seen if "fetch" in c)
+    header = next(a for a in fetch if a.startswith("http.extraheader="))
+    assert base64.b64decode(header.rsplit(" ", 1)[1]) == b"x-access-token:user-token"
+    assert not any("user-token" in a or "service-token" in a for c in seen for a in c if a != header)
+    assert "user-token" not in " ".join(github.git_env().values())
+
+
+def test_private_scan_keeps_code_out_of_external_search(monkeypatch):
+    from vibecheck import service
+
+    seen = {}
+
+    def fake_info(slug, token=None):
+        seen["info"] = token
+
+    def boom(*a, **k):
+        seen["clone"] = k.get("token") or (a[4] if len(a) > 4 else None)
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(service.github, "fetch_info", fake_info)
+    monkeypatch.setattr(service.github, "clone", boom)
+    with pytest.raises(RuntimeError):
+        api.scan_github("octo/app", "a" * 40, github_token="t0k", private=True)
+    assert seen == {"info": "t0k", "clone": "t0k"}

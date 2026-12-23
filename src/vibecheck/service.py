@@ -26,6 +26,8 @@ class ScanOptions:
     summarize: bool = True
     clone_depth: int = 500  # commits of history (gitleaks scans them all)
     max_clone_mb: int | None = None  # abort if the checkout is larger
+    github_token: str | None = None  # explicit token for a private repository
+    private: bool = False  # private code: nothing derived from it goes to external search
 
 
 def scan(target: str, opts: ScanOptions) -> Report:
@@ -35,13 +37,16 @@ def scan(target: str, opts: ScanOptions) -> Report:
         info: GitHubInfo | None = None
         warnings: list[str] = []
         if slug:
-            info = github.fetch_info(slug)
+            info = github.fetch_info(slug, opts.github_token)
             if info is None:
                 warnings.append("GitHub metadata unavailable (no token or no access)")
-            repo = stack.enter_context(github.clone(slug, opts.ref, opts.clone_depth, opts.max_clone_mb))
+            repo = stack.enter_context(github.clone(slug, opts.ref, opts.clone_depth, opts.max_clone_mb, opts.github_token)
+            )
             app = slug
             repo_cfg_text = (
-                github.read_default_branch_file(repo, info.default_branch, REPO_CONFIG)
+                github.read_default_branch_file(
+                    repo, info.default_branch, REPO_CONFIG, opts.github_token
+                )
                 if opts.ref and info
                 else _read(repo / REPO_CONFIG)
             )
@@ -64,7 +69,7 @@ def scan(target: str, opts: ScanOptions) -> Report:
             github=info,
             llm=llm,
             duplication=opts.org.duplication,
-            external_search=cfg.manifest.data_classification != "confidential",
+            external_search=cfg.manifest.data_classification != "confidential" and not opts.private,
         )
         checks = load_checks(opts.org.extra_policy_dirs)
         results = run_checks(ctx, checks, cfg)
