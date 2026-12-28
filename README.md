@@ -5,6 +5,11 @@
 <h3 align="center">An AI that reviews the apps another AI wrote.<br>It's vibes all the way down, but at least these vibes run <code>gitleaks</code>.</h3>
 
 <p align="center">
+  <b><a href="https://vibecheck.makeiton.de/">Try it online: vibecheck.makeiton.de</a></b><br>
+  Paste a public GitHub repo and get the report in a few minutes. No sign-up.
+</p>
+
+<p align="center">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white">
   <img alt="Report only" src="https://img.shields.io/badge/mode-report--only-2ea44f">
   <img alt="AWS Bedrock AgentCore" src="https://img.shields.io/badge/AWS-Bedrock%20AgentCore-FF9900?logo=amazonwebservices&logoColor=white">
@@ -16,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="https://vibecheck.makeiton.de/">🌐 Try it online</a> ·
   <a href="#-getting-started">🚀 Getting started</a> ·
   <a href="#-how-it-works">🧠 How it works</a> ·
   <a href="#-what-it-checks">🔎 What it checks</a> ·
