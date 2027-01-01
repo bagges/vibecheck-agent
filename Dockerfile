@@ -1,5 +1,5 @@
 # AgentCore Runtime requires linux/arm64:  docker buildx build --platform linux/arm64 -t vibecheck .
-FROM --platform=linux/arm64 python:3.13-slim
+FROM --platform=linux/arm64 python:3.15-slim
 
 ARG GITLEAKS_VERSION=8.30.1
 ARG TRIVY_VERSION=0.77.0
